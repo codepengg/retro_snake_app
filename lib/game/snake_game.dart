@@ -262,10 +262,6 @@ class _SnakeGameState extends State<SnakeGame>
     setState(() {});
   }
 
-
-
-
-
   /// Navigate to game over screen
   void _goToGameOver() {
     Navigator.of(context).pushReplacementNamed(
@@ -496,9 +492,7 @@ class _SnakeGameState extends State<SnakeGame>
       child: Column(
         children: [
           // Control button - changes based on game state
-          _buildGameStateButton(),
-          
-          const SizedBox(height: 16),
+          // _buildGameStateButton(),
           
           // Directional controls untuk mobile
           if (Platform.isAndroid || Platform.isIOS)
@@ -541,7 +535,11 @@ class _SnakeGameState extends State<SnakeGame>
               icon: Icons.keyboard_arrow_left,
               onPressed: () => _gameState.setDirection(Direction.left),
             ),
-            const SizedBox(width: 80),
+            // Pause button in the center
+            _buildControlButton(
+              icon: Icons.pause,
+              onPressed: _togglePause,
+            ),
             // Right button
             _buildControlButton(
               icon: Icons.keyboard_arrow_right,
@@ -564,27 +562,27 @@ class _SnakeGameState extends State<SnakeGame>
     required VoidCallback onPressed,
   }) {
     return Container(
-      margin: const EdgeInsets.all(4),
+      margin: const EdgeInsets.all(6),
       child: Material(
         color: const Color(0xFF1A1A1A),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
         child: InkWell(
           onTap: onPressed,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           child: Container(
-            width: 60,
-            height: 60,
+            width: 76,
+            height: 76,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: const Color(0xFF00FF41).withOpacity(0.5),
-                width: 1,
+                width: 2,
               ),
             ),
             child: Icon(
               icon,
               color: const Color(0xFF00FF41),
-              size: 30,
+              size: 38,
             ),
           ),
         ),

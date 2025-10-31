@@ -515,7 +515,7 @@ class _StartScreenState extends State<StartScreen>
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
-            '© 2025 RETRO SNAKE\nPowered by Flutter',
+            '© 2025 RETRO SNAKE\nPowered by Pengg',
             textAlign: isLandscape ? TextAlign.left : TextAlign.center,
             style: TextStyle(
               fontFamily: 'PressStart2P',
