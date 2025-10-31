@@ -1,0 +1,11 @@
+# Copy this file to key.properties and fill in your keystore info.
+# Do NOT commit your real keystore or `key.properties` with secrets.
+
+# Path to the keystore file relative to the android/ directory.
+# Example: if keystore is at android/keystore/release.jks use:
+storeFile=keystore/release.jks
+
+# Keystore and key passwords and alias
+storePassword=YOUR_STORE_PASSWORD
+keyAlias=YOUR_KEY_ALIAS
+keyPassword=YOUR_KEY_PASSWORD

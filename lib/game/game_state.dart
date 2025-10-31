@@ -211,58 +211,48 @@ class GameState {
   /// Generate posisi makanan baru
   void _generateFood() {
     try {
-      Position newFood;
+      Position? newFood;
       int attempts = 0;
-      const maxAttempts = 50; // Reasonable limit
-      
+      const maxAttempts = 50;
+
       do {
-        // Generate food within valid grid boundaries
+        // Restrict food spawn to avoid last row/column for full visibility
         newFood = Position(
-          _random.nextInt(gridWidth), // 0 to gridWidth-1 (0 to 19)
-          _random.nextInt(gridHeight), // 0 to gridHeight-1 (0 to 19)
+          _random.nextInt(gridWidth - 1), // 0 to gridWidth-2
+          _random.nextInt(gridHeight - 1), // 0 to gridHeight-2
         );
-        
-        // Strict bounds validation
-        if (newFood.x < 0 || newFood.x >= gridWidth || newFood.y < 0 || newFood.y >= gridHeight) {
-          debugPrint('❌ Generated food out of bounds: (${newFood.x}, ${newFood.y}), regenerating...');
-          continue;
-        }
-        
         attempts++;
-        
+
         // Safety check to prevent infinite loop
         if (attempts >= maxAttempts) {
           debugPrint('⚠️ Food generation reached max attempts, using systematic fallback');
-          // Systematic search for safe position
-          bool found = false;
-          for (int x = 0; x < gridWidth && !found; x++) {
-            for (int y = 0; y < gridHeight && !found; y++) {
+          newFood = null;
+          for (int x = 0; x < gridWidth - 1; x++) {
+            for (int y = 0; y < gridHeight - 1; y++) {
               final candidate = Position(x, y);
               if (!_snake.contains(candidate)) {
                 newFood = candidate;
-                found = true;
+                break;
               }
             }
+            if (newFood != null) break;
           }
-          if (!found) {
-            // Ultimate fallback - game is essentially won
-            newFood = Position(0, 0);
-          }
+          newFood ??= const Position(0, 0);
           break;
         }
       } while (_snake.contains(newFood));
-      
+
       // Final validation before setting food position
-      if (newFood.x >= 0 && newFood.x < gridWidth && newFood.y >= 0 && newFood.y < gridHeight) {
+      if (newFood.x >= 0 && newFood.x < gridWidth && newFood.y >= 0 && newFood.y < gridHeight && !_snake.contains(newFood)) {
         _food = newFood;
         debugPrint('🍎 New food generated at safe position: (${newFood.x}, ${newFood.y}) after $attempts attempts');
       } else {
         debugPrint('❌ Invalid food position after generation: (${newFood.x}, ${newFood.y}), using emergency fallback');
-        _food = Position(1, 1); // Safe fallback position
+        _food = const Position(1, 1);
       }
     } catch (e) {
       debugPrint('❌ Error generating food: $e, using emergency fallback');
-      _food = Position(1, 1); // Safe emergency fallback
+      _food = const Position(1, 1);
     }
   }
 

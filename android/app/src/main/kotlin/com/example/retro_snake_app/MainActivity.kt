@@ -1,4 +1,4 @@
-package com.example.retro_snake_app
+package dev.pengg.retro_snake_app
 
 import io.flutter.embedding.android.FlutterActivity
 

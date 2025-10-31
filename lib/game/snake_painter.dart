@@ -21,30 +21,32 @@ class SnakePainter extends CustomPainter {
     required this.cellSize,
   });
 
+  static const double inset = 4.0; // Margin from box border
+
   @override
   void paint(Canvas canvas, Size size) {
     // Calculate fixed game area dimensions based on grid and cell size
     final double gameWidth = GameState.gridWidth * cellSize;
     final double gameHeight = GameState.gridHeight * cellSize;
-    
+
     // Use fixed game dimensions regardless of container size to prevent changes
     final Size gameSize = Size(gameWidth, gameHeight);
-    
-    // Strict clipping to exact game boundaries
-    canvas.clipRect(Rect.fromLTWH(0, 0, gameWidth, gameHeight));
-    
+
+    // Strict clipping to slightly inside game boundaries
+    canvas.clipRect(Rect.fromLTWH(inset, inset, gameWidth - 2 * inset, gameHeight - 2 * inset));
+
     // Gambar background with fixed size
     _drawBackground(canvas, gameSize);
-    
-    // Gambar grid with fixed size
+
+    // Gambar grid with fixed size and inset
     _drawGrid(canvas, gameSize);
-    
-    // Gambar makanan with boundary validation
+
+    // Gambar makanan with boundary validation and inset
     _drawFood(canvas, gameSize);
-    
-    // Gambar snake with boundary validation
+
+    // Gambar snake with boundary validation and inset
     _drawSnake(canvas, gameSize);
-    
+
     // Gambar efek glitch jika game over
     if (gameState.status == GameStatus.gameOver) {
       _drawGlitchEffect(canvas, gameSize);
@@ -75,20 +77,20 @@ class SnakePainter extends CustomPainter {
 
     // Gambar garis vertikal
     for (int x = 0; x <= GameState.gridWidth; x++) {
-      double posX = x * cellSize;
+      double posX = x * cellSize + inset;
       canvas.drawLine(
-        Offset(posX, 0),
-        Offset(posX, GameState.gridHeight * cellSize),
+        Offset(posX, inset),
+        Offset(posX, GameState.gridHeight * cellSize - inset),
         gridPaint,
       );
     }
 
     // Gambar garis horizontal
     for (int y = 0; y <= GameState.gridHeight; y++) {
-      double posY = y * cellSize;
+      double posY = y * cellSize + inset;
       canvas.drawLine(
-        Offset(0, posY),
-        Offset(GameState.gridWidth * cellSize, posY),
+        Offset(inset, posY),
+        Offset(GameState.gridWidth * cellSize - inset, posY),
         gridPaint,
       );
     }
@@ -96,14 +98,13 @@ class SnakePainter extends CustomPainter {
 
   /// Gambar makanan dengan efek berkilau
   void _drawFood(Canvas canvas, Size size) {
-    final Position food = gameState.food;
-    
-    final double centerX = (food.x + 0.5) * cellSize;
-    final double centerY = (food.y + 0.5) * cellSize;
-    final double radius = cellSize * 0.4; // Increased from 0.3 to 0.4 for better visibility
 
-    // Debug print for food rendering
-    debugPrint('🍎 Drawing food: Position(${food.x}, ${food.y}), Center($centerX, $centerY), CellSize: $cellSize, Radius: $radius');
+    final Position food = gameState.food;
+    final double centerX = (food.x + 0.5) * cellSize + inset;
+    final double centerY = (food.y + 0.5) * cellSize + inset;
+    final double radius = cellSize * 0.4;
+
+    // ...existing code...
 
     // Stronger glow effect for better visibility
     final Paint glowPaint = Paint()
@@ -149,11 +150,9 @@ class SnakePainter extends CustomPainter {
     
     for (int i = 0; i < snake.length; i++) {
       final Position segment = snake[i];
-      
       final bool isHead = i == 0;
-      
-      final double left = segment.x * cellSize;
-      final double top = segment.y * cellSize;
+      final double left = segment.x * cellSize + inset;
+      final double top = segment.y * cellSize + inset;
       final double segmentSize = cellSize * 0.9;
       final double offset = (cellSize - segmentSize) / 2;
 
