@@ -28,9 +28,9 @@ class Position {
 
 /// Kelas untuk mengelola state dan logic game Snake
 class GameState {
-  // Konstanta ukuran grid
-  static const int gridWidth = 20;
-  static const int gridHeight = 20;
+  // Ukuran grid dinamis
+  final int gridWidth;
+  final int gridHeight;
 
   // State variables
   List<Position> _snake = [];
@@ -41,6 +41,9 @@ class GameState {
   int _score = 0;
   int _highScore = 0;
   final Random _random = Random();
+  bool _lastAteFood = false;
+  // Konstruktor menerima gridWidth dan gridHeight
+  GameState({required this.gridWidth, required this.gridHeight});
 
   // Getters
   List<Position> get snake => List.unmodifiable(_snake);
@@ -56,11 +59,9 @@ class GameState {
     // Ensure initial snake position is well within bounds (safe margin from edges)
     final int safeX = gridWidth ~/ 2;
     final int safeY = gridHeight ~/ 2;
-    
     // Validate safe position is within bounds
     assert(safeX >= 2 && safeX < gridWidth - 2, 'Safe X position out of bounds');
     assert(safeY >= 0 && safeY < gridHeight, 'Safe Y position out of bounds');
-    
     _snake = [
       Position(safeX, safeY),
       Position(safeX - 1, safeY),
@@ -70,8 +71,9 @@ class GameState {
     _nextDirection = Direction.right;
     _score = 0;
     _status = GameStatus.playing;
+    _lastAteFood = false;
     _generateFood();
-    debugPrint('✅ Game initialized - Snake at (${safeX}, ${safeY}), Length: ${_snake.length}, Status: $_status');
+    debugPrint('✅ Game initialized - Snake at ($safeX, $safeY), Length: ${_snake.length}, Status: $_status');
   }
 
   /// Set high score dari SharedPreferences
@@ -87,7 +89,7 @@ class GameState {
   /// Set arah pergerakan snake (dengan validasi)
   void setDirection(Direction newDirection) {
     // Log direction change attempt
-    debugPrint('🐍 Direction change requested: ${_direction} -> $newDirection');
+    debugPrint('🐍 Direction change requested: $_direction -> $newDirection');
     
     // Cegah snake berbelok 180 derajat
     if (_isOppositeDirection(newDirection, _direction)) {
@@ -155,12 +157,12 @@ class GameState {
     
     if (newHead.y < 0) {
       wallCollision = true;
-      collisionType += (collisionType.isEmpty ? '' : ' & ') + 'TOP WALL';
+      collisionType += '${collisionType.isEmpty ? '' : ' & '}TOP WALL';
       debugPrint('🚧 WALL COLLISION DETECTED: TOP WALL');
       debugPrint('   Snake head Y: ${newHead.y} (< 0 - OUT OF BOUNDS)');
     } else if (newHead.y >= gridHeight) {
       wallCollision = true;
-      collisionType += (collisionType.isEmpty ? '' : ' & ') + 'BOTTOM WALL';
+      collisionType += '${collisionType.isEmpty ? '' : ' & '}BOTTOM WALL';
       debugPrint('� WALL COLLISION DETECTED: BOTTOM WALL');
       debugPrint('   Snake head Y: ${newHead.y} (>= $gridHeight - OUT OF BOUNDS)');
     }
@@ -193,10 +195,12 @@ class GameState {
     // Check if food is eaten
     if (newHead == _food) {
       _score += 10;
+      _lastAteFood = true;
       _generateFood();
       // Snake grows (don't remove tail)
     } else {
       // Remove tail (snake doesn't grow)
+      _lastAteFood = false;
       _snake.removeLast();
     }
 
@@ -206,6 +210,13 @@ class GameState {
       _status = GameStatus.gameOver;
       return true; // Force game over on error
     }
+  }
+
+  /// Consume and reset the one-tick ate-food flag
+  bool consumeAteFoodFlag() {
+    final ate = _lastAteFood;
+    _lastAteFood = false;
+    return ate;
   }
 
   /// Generate posisi makanan baru

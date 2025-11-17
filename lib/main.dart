@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'ui/start_screen.dart';
 import 'ui/game_over_screen.dart';
 import 'game/snake_game.dart';
@@ -23,93 +24,84 @@ class RetroSnakeApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Retro Snake',
-      debugShowCheckedModeBanner: false,
-      
-      // Tema retro dengan warna gelap
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF0D0D0D),
-        colorScheme: const ColorScheme.dark(
-          primary: Color(0xFF00FF41), // Neon green
-          secondary: Color(0xFFBF00FF), // Neon purple
-          tertiary: Color(0xFF00BFFF), // Neon blue
-          background: Color(0xFF0D0D0D), // Dark background
-          surface: Color(0xFF1A1A1A), // Slightly lighter surface
-        ),
-        
-        // Font family default (fallback jika custom font tidak tersedia)
-        fontFamily: 'Courier', // Monospace fallback
-        textTheme: const TextTheme(
-          displayLarge: TextStyle(
-            fontFamily: 'PressStart2P',
-            color: Colors.white,
-            fontWeight: FontWeight.normal,
+    return ScreenUtilInit(
+      designSize: const Size(400, 800),
+      minTextAdapt: true,
+      builder: (_, __) => MaterialApp(
+        title: 'Retro Snake',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          brightness: Brightness.dark,
+          scaffoldBackgroundColor: const Color(0xFF0D0D0D),
+          colorScheme: const ColorScheme.dark(
+            primary: Color(0xFF00FF41),
+            secondary: Color(0xFFBF00FF),
+            tertiary: Color(0xFF00BFFF),
+            surface: Color(0xFF1A1A1A),
           ),
-          displayMedium: TextStyle(
-            fontFamily: 'PressStart2P',
-            color: Colors.white,
-            fontWeight: FontWeight.normal,
-          ),
-          displaySmall: TextStyle(
-            fontFamily: 'PressStart2P',
-            color: Colors.white,
-            fontWeight: FontWeight.normal,
-          ),
-          bodyLarge: TextStyle(
-            fontFamily: 'PressStart2P',
-            color: Colors.white,
-            fontWeight: FontWeight.normal,
-          ),
-          bodyMedium: TextStyle(
-            fontFamily: 'PressStart2P',
-            color: Colors.white,
-            fontWeight: FontWeight.normal,
-          ),
-        ),
-        
-        // Button theme untuk retro buttons
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.transparent,
-            foregroundColor: const Color(0xFF00FF41),
-            side: const BorderSide(
-              color: Color(0xFF00FF41),
-              width: 2,
+          fontFamily: 'Courier',
+          textTheme: const TextTheme(
+            displayLarge: TextStyle(
+              fontFamily: 'PressStart2P',
+              color: Colors.white,
+              fontWeight: FontWeight.normal,
             ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(4),
+            displayMedium: TextStyle(
+              fontFamily: 'PressStart2P',
+              color: Colors.white,
+              fontWeight: FontWeight.normal,
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            displaySmall: TextStyle(
+              fontFamily: 'PressStart2P',
+              color: Colors.white,
+              fontWeight: FontWeight.normal,
+            ),
+            bodyLarge: TextStyle(
+              fontFamily: 'PressStart2P',
+              color: Colors.white,
+              fontWeight: FontWeight.normal,
+            ),
+            bodyMedium: TextStyle(
+              fontFamily: 'PressStart2P',
+              color: Colors.white,
+              fontWeight: FontWeight.normal,
+            ),
           ),
-        ),
-      ),
-      
-      // Initial route
-      initialRoute: '/',
-      
-      // Route definitions
-      routes: {
-        '/': (context) => const StartScreen(),
-        '/game': (context) => const GameWrapper(),
-        '/game-over': (context) => const GameOverScreen(),
-      },
-      
-      // Route generator untuk passing arguments
-      onGenerateRoute: (settings) {
-        switch (settings.name) {
-          case '/game-over':
-            final args = settings.arguments as Map<String, dynamic>?;
-            return MaterialPageRoute(
-              builder: (context) => GameOverScreen(
-                finalScore: args?['score'],
+          elevatedButtonTheme: ElevatedButtonThemeData(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.transparent,
+              foregroundColor: const Color(0xFF00FF41),
+              side: const BorderSide(
+                color: Color(0xFF00FF41),
+                width: 2,
               ),
-            );
-          default:
-            return null;
-        }
-      },
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(4),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            ),
+          ),
+        ),
+        initialRoute: '/',
+        routes: {
+          '/': (context) => const StartScreen(),
+          '/game': (context) => const GameWrapper(),
+          '/game-over': (context) => const GameOverScreen(),
+        },
+        onGenerateRoute: (settings) {
+          switch (settings.name) {
+            case '/game-over':
+              final args = settings.arguments as Map<String, dynamic>?;
+              return MaterialPageRoute(
+                builder: (context) => GameOverScreen(
+                  finalScore: args?['score'],
+                ),
+              );
+            default:
+              return null;
+          }
+        },
+      ),
     );
   }
 }

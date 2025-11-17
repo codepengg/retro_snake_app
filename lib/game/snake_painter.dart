@@ -26,8 +26,8 @@ class SnakePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     // Calculate fixed game area dimensions based on grid and cell size
-    final double gameWidth = GameState.gridWidth * cellSize;
-    final double gameHeight = GameState.gridHeight * cellSize;
+    final double gameWidth = gameState.gridWidth * cellSize;
+    final double gameHeight = gameState.gridHeight * cellSize;
 
     // Use fixed game dimensions regardless of container size to prevent changes
     final Size gameSize = Size(gameWidth, gameHeight);
@@ -76,21 +76,21 @@ class SnakePainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
 
     // Gambar garis vertikal
-    for (int x = 0; x <= GameState.gridWidth; x++) {
+    for (int x = 0; x <= gameState.gridWidth; x++) {
       double posX = x * cellSize + inset;
       canvas.drawLine(
         Offset(posX, inset),
-        Offset(posX, GameState.gridHeight * cellSize - inset),
+        Offset(posX, gameState.gridHeight * cellSize - inset),
         gridPaint,
       );
     }
 
     // Gambar garis horizontal
-    for (int y = 0; y <= GameState.gridHeight; y++) {
+    for (int y = 0; y <= gameState.gridHeight; y++) {
       double posY = y * cellSize + inset;
       canvas.drawLine(
         Offset(inset, posY),
-        Offset(GameState.gridWidth * cellSize - inset, posY),
+        Offset(gameState.gridWidth * cellSize - inset, posY),
         gridPaint,
       );
     }

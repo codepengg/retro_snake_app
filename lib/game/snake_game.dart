@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter/services.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,75 +17,118 @@ class SnakeGame extends StatefulWidget {
 }
 
 class _SnakeGameState extends State<SnakeGame>
-    with TickerProviderStateMixin {
-  late GameState _gameState;
+    with TickerProviderStateMixin, WidgetsBindingObserver {
+  GameState? _gameState;
+  int _gridWidth = 20;
+  int _gridHeight = 30;
   Timer? _gameTimer;
   late AnimationController _glitchController;
   late Animation<double> _glitchAnimation;
-  
-    // Audio player untuk sound effects
+
+  // Audio player untuk sound effects
   late AudioPlayer _audioPlayer;
-  
+  late AudioPlayer _bgAudioPlayer;
+
   // Focus node untuk keyboard input
   final FocusNode _focusNode = FocusNode();
-  
+
   // Timer for glitch effect
   Timer? _glitchEffectTimer;
-  
+
   // Durasi game loop (semakin cepat = semakin sulit)
   static const Duration _gameDuration = Duration(milliseconds: 200);
-  
+
   // Ukuran cell berdasarkan layar
-  double _cellSize = 20.0;
+  // double _cellSize = 20.0; // unused
+  /// Info swipe untuk kontrol
+  Widget _buildSwipeInfo() {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 16.h, horizontal: 24.w),
+      child: Text(
+        'Geser layar ke atas/bawah/kiri/kanan untuk mengontrol ular.\nMakan makanan, hindari tabrakan dinding dan tubuh sendiri.',
+        style: TextStyle(
+          fontFamily: 'PressStart2P',
+          fontSize: 12.sp,
+          color: Colors.white.withOpacity(0.7),
+          fontWeight: FontWeight.normal,
+        ),
+        textAlign: TextAlign.center,
+      ),
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      debugPrint('App resumed, optionally restart background music');
+      // _playBackgroundMusic();
+      _gameState!.togglePause();
+    }
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.detached) {
+      debugPrint('App is not active, stopping audio players');
+      _bgAudioPlayer.stop();
+      // Pause game jika aplikasi tidak aktif
+      if (_gameState != null && _gameState!.status == GameStatus.playing) {
+        _gameState!.togglePause();
+        setState(() {});
+      }
+    }
+  }
 
   @override
   void initState() {
     super.initState();
-    _gameState = GameState();
-    
-    // Initialize game state - ini yang kurang!
-    _gameState.initializeGame();
-    debugPrint('🐍 Game initialized with snake at starting position');
-    
+    // GameState akan diinisialisasi di build agar grid dinamis
+    WidgetsBinding.instance.addObserver(this);
+
     // Setup glitch animation untuk game over
     _glitchController = AnimationController(
       duration: const Duration(milliseconds: 100),
       vsync: this,
     );
-    _glitchAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _glitchController,
-      curve: Curves.easeInOut,
-    ));
+    _glitchAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _glitchController, curve: Curves.easeInOut),
+    );
 
     _loadHighScore();
     _startGameLoop();
-    
+
     // Request focus untuk keyboard input
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _focusNode.requestFocus();
       debugPrint('🎯 Focus requested for keyboard input');
     });
-    
+
     // Listener untuk focus changes
     _focusNode.addListener(() {
-      debugPrint('🎯 Focus changed: ${_focusNode.hasFocus ? "FOCUSED" : "UNFOCUSED"}');
+      debugPrint(
+        '🎯 Focus changed: ${_focusNode.hasFocus ? "FOCUSED" : "UNFOCUSED"}',
+      );
     });
+
+    // Inisialisasi audio player untuk background
+    _audioPlayer = AudioPlayer();
+    _bgAudioPlayer = AudioPlayer();
+    _playBackgroundMusic();
   }
 
   @override
   void dispose() {
     _gameTimer?.cancel();
     _glitchEffectTimer?.cancel();
-    
+
+    WidgetsBinding.instance.removeObserver(this);
+
     // Stop controller before disposing
     if (mounted) {
       _glitchController.stop();
     }
     _glitchController.dispose();
     _audioPlayer.dispose();
+    _bgAudioPlayer.stop();
+    _bgAudioPlayer.dispose();
     _focusNode.dispose();
     super.dispose();
   }
@@ -94,46 +137,46 @@ class _SnakeGameState extends State<SnakeGame>
   Future<void> _loadHighScore() async {
     final prefs = await SharedPreferences.getInstance();
     final highScore = prefs.getInt('high_score') ?? 0;
-    _gameState.setHighScore(highScore);
+    _gameState?.setHighScore(highScore);
   }
 
   /// Save high score ke SharedPreferences
   Future<void> _saveHighScore() async {
-    if (_gameState.score > _gameState.highScore) {
+    if (_gameState != null && _gameState!.score > _gameState!.highScore) {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt('high_score', _gameState.score);
-      _gameState.setHighScore(_gameState.score);
+      await prefs.setInt('high_score', _gameState!.score);
+      _gameState!.setHighScore(_gameState!.score);
     }
   }
 
   /// Handle keyboard events
   void _handleKeyboardEvent(KeyEvent event) {
-    if (event is KeyDownEvent) {
+    if (event is KeyDownEvent && _gameState != null) {
       // Log semua key press events untuk debugging
       debugPrint('🎮 Key pressed: ${event.logicalKey}');
-      
+
       switch (event.logicalKey) {
         case LogicalKeyboardKey.arrowUp:
           debugPrint('⬆️ Arrow UP pressed - Moving snake UP');
-          _gameState.setDirection(Direction.up);
+          _gameState!.setDirection(Direction.up);
           break;
         case LogicalKeyboardKey.arrowDown:
           debugPrint('⬇️ Arrow DOWN pressed - Moving snake DOWN');
-          _gameState.setDirection(Direction.down);
+          _gameState!.setDirection(Direction.down);
           break;
         case LogicalKeyboardKey.arrowLeft:
           debugPrint('⬅️ Arrow LEFT pressed - Moving snake LEFT');
-          _gameState.setDirection(Direction.left);
+          _gameState!.setDirection(Direction.left);
           break;
         case LogicalKeyboardKey.arrowRight:
           debugPrint('➡️ Arrow RIGHT pressed - Moving snake RIGHT');
-          _gameState.setDirection(Direction.right);
+          _gameState!.setDirection(Direction.right);
           break;
         case LogicalKeyboardKey.space:
           debugPrint('⏸️ SPACEBAR pressed - Toggle pause');
-          if (_gameState.status == GameStatus.playing || 
-              _gameState.status == GameStatus.paused) {
-            _gameState.togglePause();
+          if (_gameState!.status == GameStatus.playing ||
+              _gameState!.status == GameStatus.paused) {
+            _gameState!.togglePause();
           }
           break;
         default:
@@ -150,55 +193,60 @@ class _SnakeGameState extends State<SnakeGame>
   void _startGameLoop() {
     // Cancel any existing timer to prevent multiple concurrent loops
     _gameTimer?.cancel();
-    
+
     _gameTimer = Timer.periodic(_gameDuration, (timer) {
       try {
-        if (_gameState.status == GameStatus.playing) {
-          bool gameOver = _gameState.update();
-          
+        if (_gameState != null && _gameState!.status == GameStatus.playing) {
+          bool gameOver = _gameState!.update();
+
           if (gameOver) {
-          debugPrint('💀 Game Over! Final score: ${_gameState.score}');
-          _playSound('game_over');
-          _saveHighScore();
-          
-          // Start glitch effect if widget is still mounted
-          if (mounted) {
-            _glitchController.repeat(reverse: true);
-          }
-          
-          // Stop glitch animation and navigate after delay
-          _glitchEffectTimer = Timer(const Duration(seconds: 2), () {
-            // Check if still mounted before using controller
-            if (mounted) {
-              try {
-                _glitchController.stop();
-              } catch (e) {
-                debugPrint('⚠️ Glitch controller already disposed: $e');
+            debugPrint('💀 Game Over! Final score: ${_gameState!.score}');
+            _bgAudioPlayer.stop();
+            _bgAudioPlayer.dispose();
+            _playCrashSound().then((onValue) {
+              _saveHighScore();
+
+              // Start glitch effect if widget is still mounted
+              if (mounted) {
+                _glitchController.repeat(reverse: true);
               }
-              
-              try {
-                // Navigate dengan data skor
-                Navigator.of(context).pushReplacementNamed(
-                  '/game-over',
-                  arguments: {'score': _gameState.score},
-                );
-              } catch (e) {
-                debugPrint('❌ Navigation error: $e');
-                // Fallback: navigasi ke main menu jika game over gagal
-                Navigator.of(context).pushReplacementNamed('/');
-              }
-            } else {
-              debugPrint('⚠️ Widget disposed before glitch timer completed');
+
+              // Stop glitch animation and navigate after delay
+              _glitchEffectTimer = Timer(const Duration(seconds: 2), () {
+                // Check if still mounted before using controller
+                if (mounted) {
+                  try {
+                    _glitchController.stop();
+                  } catch (e) {
+                    debugPrint('⚠️ Glitch controller already disposed: $e');
+                  }
+
+                  try {
+                    // Navigate dengan data skor
+                    Navigator.of(context).pushReplacementNamed(
+                      '/game-over',
+                      arguments: {'score': _gameState?.score ?? 0},
+                    );
+                  } catch (e) {
+                    debugPrint('❌ Navigation error: $e');
+                    // Fallback: navigasi ke main menu jika game over gagal
+                    Navigator.of(context).pushReplacementNamed('/');
+                  }
+                } else {
+                  debugPrint(
+                    '⚠️ Widget disposed before glitch timer completed',
+                  );
+                }
+              });
+            });
+          } else {
+            // Cek apakah snake makan makanan
+            if (_gameState!.consumeAteFoodFlag()) {
+              _playEatSound();
             }
-          });
-        } else {
-          // Cek apakah snake makan makanan
-          if (_gameState.snake.first == _gameState.food) {
-            _playSound('eat');
           }
-        }
-        
-        setState(() {}); // Trigger rebuild untuk update visual
+
+          setState(() {}); // Trigger rebuild untuk update visual
         }
       } catch (e) {
         debugPrint('❌ Game loop error: $e');
@@ -209,7 +257,7 @@ class _SnakeGameState extends State<SnakeGame>
         try {
           Navigator.of(context).pushReplacementNamed(
             '/game-over',
-            arguments: {'score': _gameState.score},
+            arguments: {'score': _gameState?.score ?? 0},
           );
         } catch (navError) {
           debugPrint('❌ Emergency navigation error: $navError');
@@ -220,14 +268,37 @@ class _SnakeGameState extends State<SnakeGame>
     });
   }
 
-  /// Play sound effect
-  void _playSound(String soundName) async {
+  /// Play eat sound effect
+  Future<void> _playEatSound() async {
     try {
-      // Note: Audio files harus ada di assets/sounds/
-      await _audioPlayer.play(AssetSource('sounds/$soundName.wav'));
+      debugPrint('🔊 Attempting to play eat sound effect...');
+      await _audioPlayer.play(AssetSource('sounds/eating-sound-effect.mp3'));
+      debugPrint('✅ Eat sound effect played successfully.');
     } catch (e) {
-      // Ignore jika file audio tidak ada
-      debugPrint('Sound not found: $soundName');
+      debugPrint('❌ Sound not found: eat. Error: $e');
+    }
+  }
+
+  /// Play crash sound effect
+  Future<void> _playCrashSound() async {
+    try {
+      debugPrint('🔊 Attempting to play crash sound effect...');
+      await _audioPlayer.play(AssetSource('sounds/crash-wall-sound-effect.mp3'));
+      debugPrint('✅ Crash sound effect played successfully.');
+    } catch (e) {
+      debugPrint('❌ Sound not found: crash. Error: $e');
+    }
+  }
+
+  /// Play background music during gameplay
+  void _playBackgroundMusic() async {
+    try {
+      await _bgAudioPlayer.stop();
+      debugPrint('🔊 Attempting to play background music...');
+      await _bgAudioPlayer.setReleaseMode(ReleaseMode.loop);
+      await _bgAudioPlayer.play(AssetSource('sounds/playing-sound-effect.mp3'));
+    } catch (e) {
+      debugPrint('Background music not found');
     }
   }
 
@@ -237,28 +308,27 @@ class _SnakeGameState extends State<SnakeGame>
     final double primaryVelocity = details.velocity.pixelsPerSecond.dx;
     final double secondaryVelocity = details.velocity.pixelsPerSecond.dy;
 
+    if (_gameState == null) return;
     if (primaryVelocity.abs() > secondaryVelocity.abs()) {
       // Horizontal swipe
       if (primaryVelocity > sensitivity) {
-        _gameState.setDirection(Direction.right);
+        _gameState!.setDirection(Direction.right);
       } else if (primaryVelocity < -sensitivity) {
-        _gameState.setDirection(Direction.left);
+        _gameState!.setDirection(Direction.left);
       }
     } else {
       // Vertical swipe
       if (secondaryVelocity > sensitivity) {
-        _gameState.setDirection(Direction.down);
+        _gameState!.setDirection(Direction.down);
       } else if (secondaryVelocity < -sensitivity) {
-        _gameState.setDirection(Direction.up);
+        _gameState!.setDirection(Direction.up);
       }
     }
   }
 
-
-
   /// Pause/Resume game
   void _togglePause() {
-    _gameState.togglePause();
+    _gameState?.togglePause();
     setState(() {});
   }
 
@@ -266,13 +336,13 @@ class _SnakeGameState extends State<SnakeGame>
   void _goToGameOver() {
     Navigator.of(context).pushReplacementNamed(
       '/game-over',
-      arguments: {'score': _gameState.score},
+      arguments: {'score': _gameState?.score ?? 0},
     );
   }
 
   /// Restart the current game
   void _restartGame() {
-    _gameState.reset();
+    _gameState?.reset();
     setState(() {});
   }
 
@@ -280,16 +350,23 @@ class _SnakeGameState extends State<SnakeGame>
   Widget _buildGameStateButton() {
     // Always maintain the same button size for consistent layout
     const double buttonHeight = 48.0;
-    const EdgeInsets buttonPadding = EdgeInsets.symmetric(horizontal: 24, vertical: 12);
-    
-    if (_gameState.status == GameStatus.gameOver) {
+    const EdgeInsets buttonPadding = EdgeInsets.symmetric(
+      horizontal: 24,
+      vertical: 12,
+    );
+
+    if (_gameState?.status == GameStatus.gameOver) {
       // Redirect to game over screen immediately
-      debugPrint('🎮 Game Over detected - redirecting to game over screen immediately');
+      debugPrint(
+        '🎮 Game Over detected - redirecting to game over screen immediately',
+      );
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        debugPrint('🎮 Post-frame callback executing - navigating to game over');
+        debugPrint(
+          '🎮 Post-frame callback executing - navigating to game over',
+        );
         _goToGameOver();
       });
-      
+
       // Show temporary restart button while redirecting
       return Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -314,8 +391,8 @@ class _SnakeGameState extends State<SnakeGame>
           ),
         ],
       );
-    } else if (_gameState.status == GameStatus.playing || 
-               _gameState.status == GameStatus.paused) {
+    } else if (_gameState?.status == GameStatus.playing ||
+        _gameState?.status == GameStatus.paused) {
       // Pause/Resume button - same size as game over buttons
       return ElevatedButton(
         onPressed: _togglePause,
@@ -323,10 +400,13 @@ class _SnakeGameState extends State<SnakeGame>
           backgroundColor: const Color(0xFF00BFFF),
           foregroundColor: Colors.black,
           padding: buttonPadding,
-          minimumSize: const Size(240, buttonHeight), // Full width to match the two game over buttons
+          minimumSize: const Size(
+            240,
+            buttonHeight,
+          ), // Full width to match the two game over buttons
         ),
         child: Text(
-          _gameState.status == GameStatus.paused ? 'RESUME' : 'PAUSE',
+          _gameState?.status == GameStatus.paused ? 'RESUME' : 'PAUSE',
           style: const TextStyle(
             fontFamily: 'PressStart2P',
             fontSize: 12,
@@ -342,95 +422,113 @@ class _SnakeGameState extends State<SnakeGame>
 
   @override
   Widget build(BuildContext context) {
-    return KeyboardListener(
-      focusNode: _focusNode,
-      onKeyEvent: _handleKeyboardEvent,
-      autofocus: true,
-      child: Scaffold(
-        backgroundColor: const Color(0xFF0D0D0D),
-        body: SafeArea(
-          child: LayoutBuilder(
-          builder: (context, constraints) {
-            // Calculate available space more conservatively
-            final double maxWidth = constraints.maxWidth - 32; // horizontal padding
-            final double maxHeight = constraints.maxHeight - 200; // Conservative space for header + controls
-            
-            debugPrint('📐 Layout calculation:');
-            debugPrint('   Total available height: ${constraints.maxHeight}');
-            debugPrint('   Reserved for UI: 200');
-            debugPrint('   Available game height: $maxHeight');
-            debugPrint('   Available game width: $maxWidth');
-            
-            // Calculate optimal cell size that fits both width and height
-            final double cellSizeByWidth = maxWidth / GameState.gridWidth;
-            final double cellSizeByHeight = maxHeight / GameState.gridHeight;
-            
-            _cellSize = min(cellSizeByWidth, cellSizeByHeight).clamp(12.0, 22.0); // More conservative max size
-            
-            final double gameWidth = GameState.gridWidth * _cellSize;
-            final double gameHeight = GameState.gridHeight * _cellSize;
-            
-            debugPrint('   Cell size by width: $cellSizeByWidth');
-            debugPrint('   Cell size by height: $cellSizeByHeight');
-            debugPrint('   Final cell size: $_cellSize');
-            debugPrint('   Final game area: ${gameWidth}x$gameHeight');
+    return ScreenUtilInit(
+      designSize: const Size(400, 800),
+      minTextAdapt: true,
+      builder: (context, child) => KeyboardListener(
+        focusNode: _focusNode,
+        onKeyEvent: _handleKeyboardEvent,
+        autofocus: true,
+        child: Scaffold(
+          backgroundColor: const Color(0xFF0D0D0D),
+          body: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final double screenWidth = MediaQuery.of(context).size.width;
+                final double screenHeight = MediaQuery.of(context).size.height;
+                final double horizontalMargin = 24.w;
+                final double verticalMargin = 32.h;
+                final double headerHeight = 80.h;
+                final double infoHeight = 60
+                    .h; // Jika ingin lebih dinamis, bisa gunakan IntrinsicHeight
+                final double availableWidth =
+                    screenWidth - horizontalMargin * 2;
+                final double availableHeight =
+                    screenHeight -
+                    MediaQuery.of(context).padding.top -
+                    MediaQuery.of(context).padding.bottom -
+                    verticalMargin * 2 -
+                    headerHeight -
+                    infoHeight;
 
-            return Column(
-              children: [
-                // Header dengan score
-                _buildHeader(),
-                
-                const SizedBox(height: 20),
-                
-                // Game area with fixed dimensions
-                Expanded(
-                  child: Center(
-                    child: Container(
-                      width: gameWidth,
-                      height: gameHeight,
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: const Color(0xFF00FF41).withOpacity(0.5),
-                          width: 2,
-                        ),
-                        borderRadius: BorderRadius.circular(8),
+                // Dinamis: gridWidth tetap, gridHeight mengikuti device
+                int gridWidth = 20;
+                double cellSizeW = availableWidth / gridWidth;
+                double cellSizeH = availableHeight / _gridHeight;
+                double cellSize = cellSizeW < cellSizeH ? cellSizeW : cellSizeH;
+                int gridHeight = (availableHeight / cellSize).floor();
+                double gameWidth = gridWidth * cellSize;
+                double gameHeight = gridHeight * cellSize;
+
+                // Inisialisasi GameState dengan grid dinamis
+                if (_gameState == null ||
+                    _gridWidth != gridWidth ||
+                    _gridHeight != gridHeight) {
+                  _gridWidth = gridWidth;
+                  _gridHeight = gridHeight;
+                  _gameState = GameState(
+                    gridWidth: gridWidth,
+                    gridHeight: gridHeight,
+                  );
+                  _gameState!.initializeGame();
+                }
+
+                return Column(
+                  children: [
+                    _buildHeader(),
+                    SizedBox(height: 20.h),
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: horizontalMargin,
+                        vertical: verticalMargin,
                       ),
-                      child: ClipRect( // Strict boundary enforcement
-                        child: SizedBox(
-                          width: gameWidth, // Fixed width
-                          height: gameHeight, // Fixed height
-                          child: GestureDetector(
-                            onPanEnd: _handleSwipe,
-                            child: CustomPaint(
-                              size: Size(gameWidth, gameHeight), // Fixed size
-                              painter: SnakePainter(
-                                gameState: _gameState,
-                                glitchAnimation: _glitchAnimation,
-                                cellSize: _cellSize,
+                      child: Center(
+                        child: Container(
+                          width: gameWidth,
+                          height: gameHeight,
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: const Color(0xFF00FF41).withOpacity(0.5),
+                              width: 2.w,
+                            ),
+                            borderRadius: BorderRadius.circular(8.r),
+                          ),
+                          child: ClipRect(
+                            child: SizedBox(
+                              width: gameWidth,
+                              height: gameHeight,
+                              child: GestureDetector(
+                                onPanEnd: _handleSwipe,
+                                child: CustomPaint(
+                                  size: Size(gameWidth, gameHeight),
+                                  painter: SnakePainter(
+                                    gameState: _gameState!,
+                                    glitchAnimation: _glitchAnimation,
+                                    cellSize: cellSize,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-                
-                // Control buttons untuk mobile
-                _buildControls(),
-              ],
-            );
-          },
-        ),
+                    SizedBox(height: 12.h),
+                    // _buildGameStateButton(),
+                    // _buildSwipeInfo(),
+                  ],
+                );
+              },
+            ),
+          ),
         ),
       ),
     );
   }
 
-  /// Build header dengan score dan informasi
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.all(16.0),
+      padding: EdgeInsets.all(16.w),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -441,17 +539,17 @@ class _SnakeGameState extends State<SnakeGame>
                 'SCORE',
                 style: TextStyle(
                   fontFamily: 'PressStart2P',
-                  fontSize: 12,
+                  fontSize: 12.sp,
                   color: const Color(0xFF00FF41).withOpacity(0.8),
                   fontWeight: FontWeight.normal,
                 ),
               ),
+              SizedBox(height: 4.h),
               Text(
-                '${_gameState.score.toString().padLeft(6, '0')}',
-                style: const TextStyle(
-                  fontFamily: 'PressStart2P',
-                  fontSize: 16,
-                  color: Color(0xFF00FF41),
+                '${_gameState?.score.toString().padLeft(6, '0') ?? '000000'}',
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  color: const Color(0xFF00FF41),
                   fontWeight: FontWeight.normal,
                 ),
               ),
@@ -464,17 +562,18 @@ class _SnakeGameState extends State<SnakeGame>
                 'HIGH SCORE',
                 style: TextStyle(
                   fontFamily: 'PressStart2P',
-                  fontSize: 12,
+                  fontSize: 12.sp,
                   color: const Color(0xFFBF00FF).withOpacity(0.8),
                   fontWeight: FontWeight.normal,
                 ),
               ),
+              SizedBox(height: 4.h),
               Text(
-                '${_gameState.highScore.toString().padLeft(6, '0')}',
-                style: const TextStyle(
+                '${_gameState?.highScore.toString().padLeft(6, '0') ?? '000000'}',
+                style: TextStyle(
                   fontFamily: 'PressStart2P',
-                  fontSize: 16,
-                  color: Color(0xFFBF00FF),
+                  fontSize: 16.sp,
+                  color: const Color(0xFFBF00FF),
                   fontWeight: FontWeight.normal,
                 ),
               ),
@@ -485,108 +584,5 @@ class _SnakeGameState extends State<SnakeGame>
     );
   }
 
-  /// Build control buttons
-  Widget _buildControls() {
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: Column(
-        children: [
-          // Control button - changes based on game state
-          // _buildGameStateButton(),
-          
-          // Directional controls untuk mobile
-          if (Platform.isAndroid || Platform.isIOS)
-            _buildDirectionalPad(),
-          
-          const SizedBox(height: 16),
-          
-          // Instructions
-          Text(
-            Platform.isAndroid || Platform.isIOS 
-                ? 'Swipe or use buttons to control'
-                : 'Use arrow keys to control • SPACE to pause',
-            style: TextStyle(
-              fontFamily: 'PressStart2P',
-              fontSize: 10,
-              color: Colors.white.withOpacity(0.6),
-              fontWeight: FontWeight.normal,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Build directional pad untuk mobile
-  Widget _buildDirectionalPad() {
-    return Column(
-      children: [
-        // Up button
-        _buildControlButton(
-          icon: Icons.keyboard_arrow_up,
-          onPressed: () => _gameState.setDirection(Direction.up),
-        ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // Left button
-            _buildControlButton(
-              icon: Icons.keyboard_arrow_left,
-              onPressed: () => _gameState.setDirection(Direction.left),
-            ),
-            // Pause button in the center
-            _buildControlButton(
-              icon: Icons.pause,
-              onPressed: _togglePause,
-            ),
-            // Right button
-            _buildControlButton(
-              icon: Icons.keyboard_arrow_right,
-              onPressed: () => _gameState.setDirection(Direction.right),
-            ),
-          ],
-        ),
-        // Down button
-        _buildControlButton(
-          icon: Icons.keyboard_arrow_down,
-          onPressed: () => _gameState.setDirection(Direction.down),
-        ),
-      ],
-    );
-  }
-
   /// Build individual control button
-  Widget _buildControlButton({
-    required IconData icon,
-    required VoidCallback onPressed,
-  }) {
-    return Container(
-      margin: const EdgeInsets.all(6),
-      child: Material(
-        color: const Color(0xFF1A1A1A),
-        borderRadius: BorderRadius.circular(10),
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(10),
-          child: Container(
-            width: 76,
-            height: 76,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: const Color(0xFF00FF41).withOpacity(0.5),
-                width: 2,
-              ),
-            ),
-            child: Icon(
-              icon,
-              color: const Color(0xFF00FF41),
-              size: 38,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
