@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 enum Direction { up, down, left, right }
 
 /// Enumerasi untuk status game
-enum GameStatus { menu, playing, paused, gameOver }
+enum GameStatus { menu, playing, paused, gameOver, win }
 
 /// Kelas untuk merepresentasikan posisi dalam grid
 class Position {
@@ -222,6 +222,15 @@ class GameState {
   /// Generate posisi makanan baru
   void _generateFood() {
     try {
+      // Check if grid is full (win condition)
+      // Snake length can reach totalCells - 1 because food occupies one cell
+      final int totalCells = gridWidth * gridHeight;
+      if (_snake.length >= totalCells - 1) {
+        debugPrint('🏆 Grid is full! Snake length: ${_snake.length}, Total cells: $totalCells - Player wins!');
+        _status = GameStatus.win;
+        return;
+      }
+
       Position? newFood;
       int attempts = 0;
       const maxAttempts = 50;
@@ -248,7 +257,12 @@ class GameState {
             }
             if (newFood != null) break;
           }
-          newFood ??= const Position(0, 0);
+          // If no free cell found, check for win condition
+          if (newFood == null) {
+            debugPrint('🏆 No free cells found! Player wins!');
+            _status = GameStatus.win;
+            return;
+          }
           break;
         }
       } while (_snake.contains(newFood));

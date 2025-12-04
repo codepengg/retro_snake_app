@@ -650,20 +650,24 @@ class _StartScreenState extends State<StartScreen>
       builder: (context, child) {
         if (_glitchAnimation.value == 0) return const SizedBox();
 
+        final screenWidth = MediaQuery.of(context).size.width;
+        final screenHeight = MediaQuery.of(context).size.height;
+        const colors = [Colors.red, Colors.blue, Colors.green];
+        
         return Stack(
           children: [
-            // Random glitch rectangles
+            // Random glitch rectangles with individually seeded random instances
             ...List.generate(5, (index) {
-              final random = Random(42 + index);
+              // Create a unique random instance for each rectangle using combined seed
+              final random = Random(DateTime.now().microsecondsSinceEpoch + index * 1000);
               return Positioned(
-                left: random.nextDouble() * MediaQuery.of(context).size.width,
-                top: random.nextDouble() * MediaQuery.of(context).size.height,
+                left: random.nextDouble() * screenWidth,
+                top: random.nextDouble() * screenHeight,
                 child: Container(
                   width: random.nextDouble() * 200 + 50,
                   height: random.nextDouble() * 10 + 2,
-                  color:
-                      [Colors.red, Colors.blue, Colors.green][random.nextInt(3)]
-                          .withOpacity(0.5 * _glitchAnimation.value),
+                  color: colors[random.nextInt(3)]
+                      .withOpacity(0.5 * _glitchAnimation.value),
                 ),
               );
             }),
