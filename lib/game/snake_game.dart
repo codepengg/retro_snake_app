@@ -61,8 +61,9 @@ class _SnakeGameState extends State<SnakeGame>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       debugPrint('App resumed, optionally restart background music');
-      // _playBackgroundMusic();
+      _playBackgroundMusic();
       _gameState!.togglePause();
+      setState(() {});
     }
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive ||
@@ -350,6 +351,11 @@ class _SnakeGameState extends State<SnakeGame>
   /// Pause/Resume game
   void _togglePause() {
     _gameState?.togglePause();
+    if (_gameState?.status == GameStatus.playing) {
+      _playBackgroundMusic();
+    } else {
+      _bgAudioPlayer.stop();
+    }
     setState(() {});
   }
 
@@ -364,6 +370,7 @@ class _SnakeGameState extends State<SnakeGame>
   /// Restart the current game
   void _restartGame() {
     _gameState?.reset();
+    _playBackgroundMusic(); // Ensure music restarts
     setState(() {});
   }
 
