@@ -223,8 +223,9 @@ class GameState {
   void _generateFood() {
     try {
       // Check if grid is full (win condition)
+      // Snake length can reach totalCells - 1 because food occupies one cell
       final int totalCells = gridWidth * gridHeight;
-      if (_snake.length >= totalCells) {
+      if (_snake.length >= totalCells - 1) {
         debugPrint('🏆 Grid is full! Snake length: ${_snake.length}, Total cells: $totalCells - Player wins!');
         _status = GameStatus.win;
         return;

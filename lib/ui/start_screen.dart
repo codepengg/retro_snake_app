@@ -27,9 +27,6 @@ class _StartScreenState extends State<StartScreen>
   int _highScore = 0;
   Timer? _glitchTimer;
   late ScrollController _scrollController;
-  
-  // Random instance for glitch overlay with dynamic seeding
-  late Random _glitchRandom;
 
   // Responsive breakpoints
   bool get isSmallScreen => MediaQuery.of(context).size.width < 400;
@@ -75,9 +72,6 @@ class _StartScreenState extends State<StartScreen>
     WidgetsBinding.instance.addObserver(this);
 
     _scrollController = ScrollController();
-    
-    // Initialize glitch random with current time for varied patterns
-    _glitchRandom = Random(DateTime.now().millisecondsSinceEpoch);
 
     // Setup animations
     _setupAnimations();
@@ -171,8 +165,6 @@ class _StartScreenState extends State<StartScreen>
   void _startGlitchTimer() {
     _glitchTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
       if (mounted && Random().nextDouble() < 0.7) {
-        // Re-seed glitch random for varied visual patterns on each glitch
-        _glitchRandom = Random(DateTime.now().millisecondsSinceEpoch);
         _glitchController.forward().then((_) {
           _glitchController.reverse();
         });
@@ -658,19 +650,24 @@ class _StartScreenState extends State<StartScreen>
       builder: (context, child) {
         if (_glitchAnimation.value == 0) return const SizedBox();
 
+        final screenWidth = MediaQuery.of(context).size.width;
+        final screenHeight = MediaQuery.of(context).size.height;
+        const colors = [Colors.red, Colors.blue, Colors.green];
+        
         return Stack(
           children: [
-            // Random glitch rectangles with dynamic seeding
+            // Random glitch rectangles with individually seeded random instances
             ...List.generate(5, (index) {
+              // Create a unique random instance for each rectangle using combined seed
+              final random = Random(DateTime.now().microsecondsSinceEpoch + index * 1000);
               return Positioned(
-                left: _glitchRandom.nextDouble() * MediaQuery.of(context).size.width,
-                top: _glitchRandom.nextDouble() * MediaQuery.of(context).size.height,
+                left: random.nextDouble() * screenWidth,
+                top: random.nextDouble() * screenHeight,
                 child: Container(
-                  width: _glitchRandom.nextDouble() * 200 + 50,
-                  height: _glitchRandom.nextDouble() * 10 + 2,
-                  color:
-                      [Colors.red, Colors.blue, Colors.green][_glitchRandom.nextInt(3)]
-                          .withOpacity(0.5 * _glitchAnimation.value),
+                  width: random.nextDouble() * 200 + 50,
+                  height: random.nextDouble() * 10 + 2,
+                  color: colors[random.nextInt(3)]
+                      .withOpacity(0.5 * _glitchAnimation.value),
                 ),
               );
             }),
