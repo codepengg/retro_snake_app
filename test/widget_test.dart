@@ -12,7 +12,7 @@ import 'package:retro_snake_app/main.dart';
 void main() {
   testWidgets('Retro Snake app smoke test', (WidgetTester tester) async {
     // Build our app and trigger a frame.
-    await tester.pumpWidget(const RetroSnakeApp());
+    await tester.pumpWidget(const RetroSnakeApp(fontFamily: 'PressStart2P'));
 
     // Verify that we can find the start screen with title
     expect(find.text('RETRO\nSNAKE'), findsOneWidget);

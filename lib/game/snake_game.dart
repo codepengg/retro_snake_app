@@ -199,7 +199,28 @@ class _SnakeGameState extends State<SnakeGame>
         if (_gameState != null && _gameState!.status == GameStatus.playing) {
           bool gameOver = _gameState!.update();
 
-          if (gameOver) {
+          // Check for win condition after update
+          if (_gameState!.status == GameStatus.win) {
+            debugPrint('🏆 You Win! Final score: ${_gameState!.score}');
+            _bgAudioPlayer.stop();
+            _bgAudioPlayer.dispose();
+            _saveHighScore();
+
+            // Navigate to game over screen with win indicator
+            _glitchEffectTimer = Timer(const Duration(seconds: 1), () {
+              if (mounted) {
+                try {
+                  Navigator.of(context).pushReplacementNamed(
+                    '/game-over',
+                    arguments: {'score': _gameState?.score ?? 0, 'isWin': true},
+                  );
+                } catch (e) {
+                  debugPrint('❌ Navigation error: $e');
+                  Navigator.of(context).pushReplacementNamed('/');
+                }
+              }
+            });
+          } else if (gameOver) {
             debugPrint('💀 Game Over! Final score: ${_gameState!.score}');
             _bgAudioPlayer.stop();
             _bgAudioPlayer.dispose();
@@ -355,10 +376,10 @@ class _SnakeGameState extends State<SnakeGame>
       vertical: 12,
     );
 
-    if (_gameState?.status == GameStatus.gameOver) {
+    if (_gameState?.status == GameStatus.gameOver || _gameState?.status == GameStatus.win) {
       // Redirect to game over screen immediately
       debugPrint(
-        '🎮 Game Over detected - redirecting to game over screen immediately',
+        '🎮 Game ended (${_gameState?.status}) - redirecting to game over screen immediately',
       );
       WidgetsBinding.instance.addPostFrameCallback((_) {
         debugPrint(

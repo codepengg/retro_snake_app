@@ -5,9 +5,37 @@ import 'ui/start_screen.dart';
 import 'ui/game_over_screen.dart';
 import 'game/snake_game.dart';
 
-void main() {
+/// Font family name for the retro font
+const String kRetroFontFamily = 'PressStart2P';
+
+/// Fallback monospace font family
+const String kFallbackFontFamily = 'monospace';
+
+/// Check if the custom font asset exists
+Future<bool> _validateFontExists() async {
+  try {
+    // Check if the font file exists in assets
+    await rootBundle.load('assets/fonts/PressStart2P.ttf');
+    debugPrint('✅ Font validation: PressStart2P.ttf found');
+    return true;
+  } catch (e) {
+    debugPrint('⚠️ Font validation: PressStart2P.ttf not found, falling back to monospace');
+    return false;
+  }
+}
+
+/// Get the appropriate font family based on availability
+String _getFontFamily(bool fontExists) {
+  return fontExists ? kRetroFontFamily : kFallbackFontFamily;
+}
+
+void main() async {
   // Ensure Flutter is initialized
   WidgetsFlutterBinding.ensureInitialized();
+  
+  // Validate font existence
+  final bool fontExists = await _validateFontExists();
+  final String activeFont = _getFontFamily(fontExists);
   
   // Set preferred orientations (optional - for mobile)
   SystemChrome.setPreferredOrientations([
@@ -15,12 +43,14 @@ void main() {
     DeviceOrientation.portraitDown,
   ]);
   
-  runApp(const RetroSnakeApp());
+  runApp(RetroSnakeApp(fontFamily: activeFont));
 }
 
 /// Main application class untuk Retro Snake game
 class RetroSnakeApp extends StatelessWidget {
-  const RetroSnakeApp({super.key});
+  final String fontFamily;
+  
+  const RetroSnakeApp({super.key, required this.fontFamily});
 
   @override
   Widget build(BuildContext context) {
@@ -40,29 +70,34 @@ class RetroSnakeApp extends StatelessWidget {
             surface: Color(0xFF1A1A1A),
           ),
           fontFamily: 'Courier',
-          textTheme: const TextTheme(
+          textTheme: TextTheme(
             displayLarge: TextStyle(
-              fontFamily: 'PressStart2P',
+              fontFamily: fontFamily,
+              fontFamilyFallback: const [kFallbackFontFamily],
               color: Colors.white,
               fontWeight: FontWeight.normal,
             ),
             displayMedium: TextStyle(
-              fontFamily: 'PressStart2P',
+              fontFamily: fontFamily,
+              fontFamilyFallback: const [kFallbackFontFamily],
               color: Colors.white,
               fontWeight: FontWeight.normal,
             ),
             displaySmall: TextStyle(
-              fontFamily: 'PressStart2P',
+              fontFamily: fontFamily,
+              fontFamilyFallback: const [kFallbackFontFamily],
               color: Colors.white,
               fontWeight: FontWeight.normal,
             ),
             bodyLarge: TextStyle(
-              fontFamily: 'PressStart2P',
+              fontFamily: fontFamily,
+              fontFamilyFallback: const [kFallbackFontFamily],
               color: Colors.white,
               fontWeight: FontWeight.normal,
             ),
             bodyMedium: TextStyle(
-              fontFamily: 'PressStart2P',
+              fontFamily: fontFamily,
+              fontFamilyFallback: const [kFallbackFontFamily],
               color: Colors.white,
               fontWeight: FontWeight.normal,
             ),
