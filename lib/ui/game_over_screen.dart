@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:retro_snake/ui/app_colors.dart';
+import 'package:retro_snake/ui/common/retro_button.dart';
 
 /// Game Over Screen dengan animasi retro dan informasi skor
 class GameOverScreen extends StatefulWidget {
@@ -200,7 +202,7 @@ class _GameOverScreenState extends State<GameOverScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0D0D),
+      backgroundColor: AppColors.background,
       body: Stack(
         children: [
           // Background scan lines
@@ -389,7 +391,7 @@ class _GameOverScreenState extends State<GameOverScreen>
                 (Random().nextDouble() - 0.5) * 6 * _glitchAnimation.value,
                 (Random().nextDouble() - 0.5) * 3 * _glitchAnimation.value,
               ),
-              child: _buildTitleText(Colors.red),
+              child: _buildTitleText(AppColors.danger),
             ),
           ],
         );
@@ -439,13 +441,13 @@ class _GameOverScreenState extends State<GameOverScreen>
       padding: EdgeInsets.all(padding),
       decoration: BoxDecoration(
         border: Border.all(
-          color: const Color(0xFF00FF41).withOpacity(0.5),
+          color: AppColors.primary.withOpacity(0.5),
           width: 2,
         ),
         borderRadius: BorderRadius.circular(8),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF00FF41).withOpacity(0.2),
+            color: AppColors.primary.withOpacity(0.2),
             blurRadius: 15,
             spreadRadius: 0,
           ),
@@ -459,7 +461,7 @@ class _GameOverScreenState extends State<GameOverScreen>
             style: TextStyle(
               fontFamily: 'PressStart2P',
               fontSize: labelFontSize,
-              color: const Color(0xFF00FF41).withOpacity(0.8),
+              color: AppColors.primary.withOpacity(0.8),
               fontWeight: FontWeight.normal,
             ),
           ),
@@ -470,7 +472,7 @@ class _GameOverScreenState extends State<GameOverScreen>
               style: TextStyle(
                 fontFamily: 'PressStart2P',
                 fontSize: scoreFontSize,
-                color: const Color(0xFF00FF41),
+                color: AppColors.primary,
                 fontWeight: FontWeight.normal,
               ),
             ),
@@ -481,7 +483,7 @@ class _GameOverScreenState extends State<GameOverScreen>
             style: TextStyle(
               fontFamily: 'PressStart2P',
               fontSize: labelFontSize - 2,
-              color: const Color(0xFFBF00FF).withOpacity(0.8),
+              color: AppColors.secondary.withOpacity(0.8),
               fontWeight: FontWeight.normal,
             ),
           ),
@@ -492,7 +494,7 @@ class _GameOverScreenState extends State<GameOverScreen>
               style: TextStyle(
                 fontFamily: 'PressStart2P',
                 fontSize: highScoreFontSize,
-                color: const Color(0xFFBF00FF),
+                color: AppColors.secondary,
                 fontWeight: FontWeight.normal,
               ),
             ),
@@ -511,15 +513,15 @@ class _GameOverScreenState extends State<GameOverScreen>
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFD700).withOpacity(0.2),
+              color: AppColors.accent.withOpacity(0.2),
               border: Border.all(
-                color: const Color(0xFFFFD700),
+                color: AppColors.accent,
                 width: 2,
               ),
               borderRadius: BorderRadius.circular(4),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFFFFD700).withOpacity(0.5),
+                  color: AppColors.accent.withOpacity(0.5),
                   blurRadius: 20,
                   spreadRadius: 0,
                 ),
@@ -530,7 +532,7 @@ class _GameOverScreenState extends State<GameOverScreen>
               style: TextStyle(
                 fontFamily: 'PressStart2P',
                 fontSize: 12,
-                color: Color(0xFFFFD700),
+                color: AppColors.accent,
                 fontWeight: FontWeight.normal,
               ),
             ),
@@ -553,9 +555,9 @@ class _GameOverScreenState extends State<GameOverScreen>
           builder: (context, child) {
             return Transform.scale(
               scale: _pulseAnimation.value,
-              child: _buildRetroButton(
+              child: RetroButton(
                 text: 'PLAY AGAIN',
-                color: const Color(0xFF00FF41),
+                color: AppColors.primary,
                 onPressed: () {
                   _cancelCountdown();
                   Navigator.pushReplacementNamed(context, '/game');
@@ -568,69 +570,15 @@ class _GameOverScreenState extends State<GameOverScreen>
         SizedBox(height: buttonSpacing),
         
         // Main Menu button with countdown
-        _buildRetroButton(
+        RetroButton(
           text: _menuCountdown > 0 ? 'MAIN MENU ($_menuCountdown)' : 'MAIN MENU',
-          color: const Color(0xFF00BFFF),
+          color: AppColors.tertiary,
           onPressed: () {
             _cancelCountdown();
             Navigator.pushReplacementNamed(context, '/');
           },
         ),
       ],
-    );
-  }
-
-  Widget _buildRetroButton({
-    required String text,
-    required Color color,
-    required VoidCallback onPressed,
-  }) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final fontSize = screenWidth < 400 ? 12.0 : 14.0;
-    final horizontalPadding = screenWidth < 400 ? 24.0 : 32.0;
-    final verticalPadding = screenWidth < 400 ? 12.0 : 16.0;
-    
-    return Container(
-      width: double.infinity,
-      constraints: const BoxConstraints(maxWidth: 300),
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(4),
-          child: Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: horizontalPadding, 
-              vertical: verticalPadding
-            ),
-            decoration: BoxDecoration(
-              border: Border.all(color: color, width: 2),
-              borderRadius: BorderRadius.circular(4),
-              boxShadow: [
-                BoxShadow(
-                  color: color.withOpacity(0.3),
-                  blurRadius: 10,
-                  spreadRadius: 0,
-                ),
-              ],
-            ),
-            child: Center(
-              child: FittedBox(
-                child: Text(
-                  text,
-                  style: TextStyle(
-                    fontFamily: 'PressStart2P',
-                    fontSize: fontSize,
-                    color: color,
-                    fontWeight: FontWeight.normal,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 

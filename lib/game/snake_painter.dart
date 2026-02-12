@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:retro_snake/ui/app_colors.dart';
 import 'game_state.dart';
 
 /// CustomPainter untuk menggambar game Snake dengan tema retro neon
@@ -7,13 +8,6 @@ class SnakePainter extends CustomPainter {
   final GameState gameState;
   final Animation<double> glitchAnimation;
   final double cellSize;
-
-  // Warna tema retro neon
-  static const Color neonGreen = Color(0xFF00FF41);
-  static const Color neonPurple = Color(0xFFBF00FF);
-  static const Color neonBlue = Color(0xFF00BFFF);
-  static const Color darkBackground = Color(0xFF0D0D0D);
-  static const Color gridColor = Color(0xFF1A1A1A);
 
   SnakePainter({
     required this.gameState,
@@ -60,7 +54,7 @@ class SnakePainter extends CustomPainter {
         center: Alignment.center,
         radius: 1.0,
         colors: [
-          darkBackground,
+          AppColors.background,
           const Color(0xFF050505),
         ],
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
@@ -71,7 +65,7 @@ class SnakePainter extends CustomPainter {
   /// Gambar grid dengan garis tipis neon
   void _drawGrid(Canvas canvas, Size size) {
     final Paint gridPaint = Paint()
-      ..color = gridColor.withOpacity(0.15) // Reduced opacity from 0.3 to 0.15
+      ..color = AppColors.surface.withOpacity(0.15) // Reduced opacity from 0.3 to 0.15
       ..strokeWidth = 0.3 // Reduced from 0.5 to 0.3
       ..style = PaintingStyle.stroke;
 
@@ -108,21 +102,21 @@ class SnakePainter extends CustomPainter {
 
     // Stronger glow effect for better visibility
     final Paint glowPaint = Paint()
-      ..color = neonPurple.withOpacity(0.7)
+      ..color = AppColors.secondary.withOpacity(0.7)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12);
 
     canvas.drawCircle(Offset(centerX, centerY), radius * 1.8, glowPaint);
 
     // Makanan utama dengan border untuk definisi yang lebih jelas
     final Paint foodPaint = Paint()
-      ..color = neonPurple
+      ..color = AppColors.secondary
       ..style = PaintingStyle.fill;
 
     canvas.drawCircle(Offset(centerX, centerY), radius, foodPaint);
 
     // Border untuk makanan agar lebih terdefinisi
     final Paint borderPaint = Paint()
-      ..color = neonPurple.withAlpha(255)
+      ..color = AppColors.secondary.withAlpha(255)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
 
@@ -175,7 +169,7 @@ class SnakePainter extends CustomPainter {
   void _drawSnakeHead(Canvas canvas, Rect rect) {
     // Glow effect untuk kepala
     final Paint glowPaint = Paint()
-      ..color = neonGreen.withOpacity(0.6)
+      ..color = AppColors.primary.withOpacity(0.6)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
 
     canvas.drawRRect(
@@ -188,7 +182,7 @@ class SnakePainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [neonGreen, neonGreen.withOpacity(0.7)],
+        colors: [AppColors.primary, AppColors.primary.withOpacity(0.7)],
       ).createShader(rect);
 
     canvas.drawRRect(
@@ -198,7 +192,7 @@ class SnakePainter extends CustomPainter {
 
     // Mata sederhana
     final Paint eyePaint = Paint()
-      ..color = darkBackground
+      ..color = AppColors.background
       ..style = PaintingStyle.fill;
 
     final double eyeSize = rect.width * 0.15;
@@ -223,7 +217,7 @@ class SnakePainter extends CustomPainter {
     
     // Glow effect yang mengecil
     final Paint glowPaint = Paint()
-      ..color = neonBlue.withOpacity(0.3 * opacity)
+      ..color = AppColors.tertiary.withOpacity(0.3 * opacity)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
 
     canvas.drawRRect(
@@ -237,8 +231,8 @@ class SnakePainter extends CustomPainter {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [
-          neonBlue.withOpacity(opacity),
-          neonBlue.withOpacity(opacity * 0.6),
+          AppColors.tertiary.withOpacity(opacity),
+          AppColors.tertiary.withOpacity(opacity * 0.6),
         ],
       ).createShader(rect);
 
@@ -251,7 +245,7 @@ class SnakePainter extends CustomPainter {
   /// Efek glitch saat game over
   void _drawGlitchEffect(Canvas canvas, Size size) {
     final Paint glitchPaint = Paint()
-      ..color = Colors.red.withOpacity(0.3 * glitchAnimation.value)
+      ..color = AppColors.danger.withOpacity(0.3 * glitchAnimation.value)
       ..blendMode = BlendMode.screen;
 
     // Random rectangles untuk efek glitch
@@ -270,7 +264,7 @@ class SnakePainter extends CustomPainter {
 
     // Efek scan lines
     final Paint scanLinePaint = Paint()
-      ..color = neonGreen.withOpacity(0.1 * glitchAnimation.value)
+      ..color = AppColors.primary.withOpacity(0.1 * glitchAnimation.value)
       ..strokeWidth = 1;
 
     for (double y = 0; y < size.height; y += 4) {

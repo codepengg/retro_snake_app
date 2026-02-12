@@ -17,7 +17,10 @@ class Position {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is Position && runtimeType == other.runtimeType && x == other.x && y == other.y;
+      other is Position &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y;
 
   @override
   int get hashCode => x.hashCode ^ y.hashCode;
@@ -60,7 +63,10 @@ class GameState {
     final int safeX = gridWidth ~/ 2;
     final int safeY = gridHeight ~/ 2;
     // Validate safe position is within bounds
-    assert(safeX >= 2 && safeX < gridWidth - 2, 'Safe X position out of bounds');
+    assert(
+      safeX >= 2 && safeX < gridWidth - 2,
+      'Safe X position out of bounds',
+    );
     assert(safeY >= 0 && safeY < gridHeight, 'Safe Y position out of bounds');
     _snake = [
       Position(safeX, safeY),
@@ -73,7 +79,9 @@ class GameState {
     _status = GameStatus.playing;
     _lastAteFood = false;
     _generateFood();
-    debugPrint('✅ Game initialized - Snake at ($safeX, $safeY), Length: ${_snake.length}, Status: $_status');
+    debugPrint(
+      '✅ Game initialized - Snake at ($safeX, $safeY), Length: ${_snake.length}, Status: $_status',
+    );
   }
 
   /// Set high score dari SharedPreferences
@@ -90,15 +98,17 @@ class GameState {
   void setDirection(Direction newDirection) {
     // Log direction change attempt
     debugPrint('🐍 Direction change requested: $_direction -> $newDirection');
-    
+
     // Cegah snake berbelok 180 derajat
     if (_isOppositeDirection(newDirection, _direction)) {
       debugPrint('❌ Direction change blocked: Opposite direction not allowed');
       return;
     }
-    
+
     _nextDirection = newDirection;
-    debugPrint('✅ Direction change accepted: Next direction set to $newDirection');
+    debugPrint(
+      '✅ Direction change accepted: Next direction set to $newDirection',
+    );
   }
 
   /// Cek apakah dua arah berlawanan
@@ -114,97 +124,109 @@ class GameState {
     try {
       if (_status != GameStatus.playing) return false;
 
-    // Update direction
-    if (_direction != _nextDirection) {
-      debugPrint('🔄 Direction updated in game loop: $_direction -> $_nextDirection');
-    }
-    _direction = _nextDirection;
+      // Update direction
+      if (_direction != _nextDirection) {
+        debugPrint(
+          '🔄 Direction updated in game loop: $_direction -> $_nextDirection',
+        );
+      }
+      _direction = _nextDirection;
 
-    // Calculate new head position
-    Position head = _snake.first;
-    Position newHead;
+      // Calculate new head position
+      Position head = _snake.first;
+      Position newHead;
 
-    switch (_direction) {
-      case Direction.up:
-        newHead = Position(head.x, head.y - 1);
-        break;
-      case Direction.down:
-        newHead = Position(head.x, head.y + 1);
-        break;
-      case Direction.left:
-        newHead = Position(head.x - 1, head.y);
-        break;
-      case Direction.right:
-        newHead = Position(head.x + 1, head.y);
-        break;
-    }
+      switch (_direction) {
+        case Direction.up:
+          newHead = Position(head.x, head.y - 1);
+          break;
+        case Direction.down:
+          newHead = Position(head.x, head.y + 1);
+          break;
+        case Direction.left:
+          newHead = Position(head.x - 1, head.y);
+          break;
+        case Direction.right:
+          newHead = Position(head.x + 1, head.y);
+          break;
+      }
 
-    // Check collision with walls with detailed debugging
-    bool wallCollision = false;
-    String collisionType = '';
-    
-    if (newHead.x < 0) {
-      wallCollision = true;
-      collisionType = 'LEFT WALL';
-      debugPrint('🚧 WALL COLLISION DETECTED: $collisionType');
-      debugPrint('   Snake head X: ${newHead.x} (< 0 - OUT OF BOUNDS)');
-    } else if (newHead.x >= gridWidth) {
-      wallCollision = true;
-      collisionType = 'RIGHT WALL';
-      debugPrint('🚧 WALL COLLISION DETECTED: $collisionType');
-      debugPrint('   Snake head X: ${newHead.x} (>= $gridWidth - OUT OF BOUNDS)');
-    }
-    
-    if (newHead.y < 0) {
-      wallCollision = true;
-      collisionType += '${collisionType.isEmpty ? '' : ' & '}TOP WALL';
-      debugPrint('🚧 WALL COLLISION DETECTED: TOP WALL');
-      debugPrint('   Snake head Y: ${newHead.y} (< 0 - OUT OF BOUNDS)');
-    } else if (newHead.y >= gridHeight) {
-      wallCollision = true;
-      collisionType += '${collisionType.isEmpty ? '' : ' & '}BOTTOM WALL';
-      debugPrint('� WALL COLLISION DETECTED: BOTTOM WALL');
-      debugPrint('   Snake head Y: ${newHead.y} (>= $gridHeight - OUT OF BOUNDS)');
-    }
-    
-    if (wallCollision) {
-      debugPrint('💥 GAME OVER: Wall collision detected!');
-      debugPrint('   Collision Type: $collisionType');
-      debugPrint('   Snake head position: (${newHead.x}, ${newHead.y})');
-      debugPrint('   Valid grid bounds: (0,0) to (${gridWidth-1},${gridHeight-1})');
-      debugPrint('   Snake direction: $_direction');
-      debugPrint('   Snake length: ${_snake.length}');
-      _status = GameStatus.gameOver;
-      return true; // Game over
-    }
-    
-    // Log valid movement for debugging
-    debugPrint('✅ Valid move: Snake head (${newHead.x}, ${newHead.y}) within bounds (0,0) to (${gridWidth-1},${gridHeight-1})');
+      // Check collision with walls with detailed debugging
+      bool wallCollision = false;
+      String collisionType = '';
 
-    // Check collision with snake body
-    if (_snake.contains(newHead)) {
-      debugPrint('💥 SELF COLLISION! Snake head would hit body at position: (${newHead.x}, ${newHead.y})');
-      debugPrint('🐍 Current snake positions: $_snake');
-      _status = GameStatus.gameOver;
-      return true; // Game over
-    }
+      if (newHead.x < 0) {
+        wallCollision = true;
+        collisionType = 'LEFT WALL';
+        debugPrint('🚧 WALL COLLISION DETECTED: $collisionType');
+        debugPrint('   Snake head X: ${newHead.x} (< 0 - OUT OF BOUNDS)');
+      } else if (newHead.x >= gridWidth) {
+        wallCollision = true;
+        collisionType = 'RIGHT WALL';
+        debugPrint('🚧 WALL COLLISION DETECTED: $collisionType');
+        debugPrint(
+          '   Snake head X: ${newHead.x} (>= $gridWidth - OUT OF BOUNDS)',
+        );
+      }
 
-    // Move snake
-    _snake.insert(0, newHead);
+      if (newHead.y < 0) {
+        wallCollision = true;
+        collisionType += '${collisionType.isEmpty ? '' : ' & '}TOP WALL';
+        debugPrint('🚧 WALL COLLISION DETECTED: TOP WALL');
+        debugPrint('   Snake head Y: ${newHead.y} (< 0 - OUT OF BOUNDS)');
+      } else if (newHead.y >= gridHeight) {
+        wallCollision = true;
+        collisionType += '${collisionType.isEmpty ? '' : ' & '}BOTTOM WALL';
+        debugPrint('� WALL COLLISION DETECTED: BOTTOM WALL');
+        debugPrint(
+          '   Snake head Y: ${newHead.y} (>= $gridHeight - OUT OF BOUNDS)',
+        );
+      }
 
-    // Check if food is eaten
-    if (newHead == _food) {
-      _score += 10;
-      _lastAteFood = true;
-      _generateFood();
-      // Snake grows (don't remove tail)
-    } else {
-      // Remove tail (snake doesn't grow)
-      _lastAteFood = false;
-      _snake.removeLast();
-    }
+      if (wallCollision) {
+        debugPrint('💥 GAME OVER: Wall collision detected!');
+        debugPrint('   Collision Type: $collisionType');
+        debugPrint('   Snake head position: (${newHead.x}, ${newHead.y})');
+        debugPrint(
+          '   Valid grid bounds: (0,0) to (${gridWidth - 1},${gridHeight - 1})',
+        );
+        debugPrint('   Snake direction: $_direction');
+        debugPrint('   Snake length: ${_snake.length}');
+        _status = GameStatus.gameOver;
+        return true; // Game over
+      }
 
-    return false; // Continue game
+      // Log valid movement for debugging
+      debugPrint(
+        '✅ Valid move: Snake head (${newHead.x}, ${newHead.y}) within bounds (0,0) to (${gridWidth - 1},${gridHeight - 1})',
+      );
+
+      // Check collision with snake body
+      if (_snake.contains(newHead)) {
+        debugPrint(
+          '💥 SELF COLLISION! Snake head would hit body at position: (${newHead.x}, ${newHead.y})',
+        );
+        debugPrint('🐍 Current snake positions: $_snake');
+        _status = GameStatus.gameOver;
+        return true; // Game over
+      }
+
+      // Move snake
+      _snake.insert(0, newHead);
+
+      // Check if food is eaten
+      if (newHead == _food) {
+        _score += 10;
+        _lastAteFood = true;
+        _generateFood();
+        // Snake grows (don't remove tail)
+      } else {
+        // Remove tail (snake doesn't grow)
+        _lastAteFood = false;
+        _snake.removeLast();
+      }
+
+      return false; // Continue game
     } catch (e) {
       debugPrint('❌ Error in game state update: $e');
       _status = GameStatus.gameOver;
@@ -226,7 +248,9 @@ class GameState {
       // Snake length can reach totalCells - 1 because food occupies one cell
       final int totalCells = gridWidth * gridHeight;
       if (_snake.length >= totalCells - 1) {
-        debugPrint('🏆 Grid is full! Snake length: ${_snake.length}, Total cells: $totalCells - Player wins!');
+        debugPrint(
+          '🏆 Grid is full! Snake length: ${_snake.length}, Total cells: $totalCells - Player wins!',
+        );
         _status = GameStatus.win;
         return;
       }
@@ -236,19 +260,22 @@ class GameState {
       const maxAttempts = 50;
 
       do {
-        // Restrict food spawn to avoid last row/column for full visibility
+        // Random position within grid bounds
         newFood = Position(
-          _random.nextInt(gridWidth - 1), // 0 to gridWidth-2
-          _random.nextInt(gridHeight - 1), // 0 to gridHeight-2
+          _random.nextInt(gridWidth), // 0 to gridWidth-1
+          _random.nextInt(gridHeight), // 0 to gridHeight-1
         );
         attempts++;
 
         // Safety check to prevent infinite loop
         if (attempts >= maxAttempts) {
-          debugPrint('⚠️ Food generation reached max attempts, using systematic fallback');
+          debugPrint(
+            '⚠️ Food generation reached max attempts, using systematic fallback',
+          );
           newFood = null;
-          for (int x = 0; x < gridWidth - 1; x++) {
-            for (int y = 0; y < gridHeight - 1; y++) {
+          // Systematic scan to find a free cell
+          for (int y = 0; y < gridHeight; y++) {
+            for (int x = 0; x < gridWidth; x++) {
               final candidate = Position(x, y);
               if (!_snake.contains(candidate)) {
                 newFood = candidate;
@@ -257,6 +284,7 @@ class GameState {
             }
             if (newFood != null) break;
           }
+
           // If no free cell found, check for win condition
           if (newFood == null) {
             debugPrint('🏆 No free cells found! Player wins!');
@@ -268,12 +296,32 @@ class GameState {
       } while (_snake.contains(newFood));
 
       // Final validation before setting food position
-      if (newFood.x >= 0 && newFood.x < gridWidth && newFood.y >= 0 && newFood.y < gridHeight && !_snake.contains(newFood)) {
+      if (newFood.x >= 0 &&
+          newFood.x < gridWidth &&
+          newFood.y >= 0 &&
+          newFood.y < gridHeight &&
+          !_snake.contains(newFood)) {
         _food = newFood;
-        debugPrint('🍎 New food generated at safe position: (${newFood.x}, ${newFood.y}) after $attempts attempts');
+        debugPrint(
+          '🍎 New food generated at position: (${newFood.x}, ${newFood.y}) after $attempts attempts',
+        );
       } else {
-        debugPrint('❌ Invalid food position after generation: (${newFood.x}, ${newFood.y}), using emergency fallback');
-        _food = const Position(1, 1);
+        // As a last resort, scan again to be absolutely sure we don't crash or place invalid food
+        debugPrint('❌ Invalid food position generated, filtering fallback..');
+        for (int y = 0; y < gridHeight; y++) {
+          for (int x = 0; x < gridWidth; x++) {
+            final candidate = Position(x, y);
+            if (!_snake.contains(candidate)) {
+              _food = candidate;
+              debugPrint(
+                '✅ Fallback food placed at: (${candidate.x}, ${candidate.y})',
+              );
+              return;
+            }
+          }
+        }
+        // If we get here, the user really won, but just in case
+        _status = GameStatus.win;
       }
     } catch (e) {
       debugPrint('❌ Error generating food: $e, using emergency fallback');

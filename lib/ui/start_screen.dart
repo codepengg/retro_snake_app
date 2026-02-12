@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:retro_snake/ui/app_colors.dart';
+import 'package:retro_snake/ui/common/retro_button.dart';
 
 /// Start Screen dengan animasi retro dan efek glitch/CRT
 class StartScreen extends StatefulWidget {
@@ -113,8 +115,6 @@ class _StartScreenState extends State<StartScreen>
     if (state == AppLifecycleState.resumed) {
       debugPrint('App resumed, optionally restart background music');
       _playStartScreenSound();
-      // Uncomment below if you want to auto-resume background music
-      // _playBackgroundMusic();
     }
   }
 
@@ -185,7 +185,7 @@ class _StartScreenState extends State<StartScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0D0D),
+      backgroundColor: AppColors.background,
       body: Stack(
         children: [
           // Background dengan scan lines
@@ -350,7 +350,7 @@ class _StartScreenState extends State<StartScreen>
                 (Random().nextDouble() - 0.5) * 4 * _glitchAnimation.value,
                 (Random().nextDouble() - 0.5) * 2 * _glitchAnimation.value,
               ),
-              child: _buildTitleText(const Color(0xFF00FF41)),
+              child: _buildTitleText(AppColors.primary),
             ),
           ],
         );
@@ -394,7 +394,7 @@ class _StartScreenState extends State<StartScreen>
           style: TextStyle(
             fontFamily: 'PressStart2P',
             fontSize: subtitleFontSize.clamp(8.0, 16.0),
-            color: const Color(0xFF00BFFF).withOpacity(0.8),
+            color: AppColors.tertiary.withOpacity(0.8),
             letterSpacing: letterSpacing,
             fontWeight: FontWeight.normal,
           ),
@@ -407,7 +407,7 @@ class _StartScreenState extends State<StartScreen>
     final buttons = [
       {
         'text': 'START GAME',
-        'color': const Color(0xFF00FF41),
+        'color': AppColors.primary,
         'onPressed': () async {
           await _stopAndDisposeAudioPlayer();
           if (!mounted) return;
@@ -417,22 +417,16 @@ class _StartScreenState extends State<StartScreen>
       },
       {
         'text': 'HOW TO PLAY',
-        'color': const Color(0xFF00BFFF),
+        'color': AppColors.tertiary,
         'onPressed': () => _showHowToPlayDialog(),
         'isPrimary': false,
       },
       {
         'text': 'HIGH SCORES',
-        'color': const Color(0xFFBF00FF),
+        'color': AppColors.secondary,
         'onPressed': () => _showHighScoresDialog(),
         'isPrimary': false,
       },
-      // {
-      //   'text': 'SETTINGS',
-      //   'color': const Color(0xFF00BFFF),
-      //   'onPressed': () => _showSettingsDialog(),
-      //   'isPrimary': false,
-      // },
     ];
 
     return Column(
@@ -446,7 +440,7 @@ class _StartScreenState extends State<StartScreen>
                 builder: (context, child) {
                   return Transform.scale(
                     scale: _pulseAnimation.value,
-                    child: _buildRetroButton(
+                    child: RetroButton(
                       text: buttonData['text'] as String,
                       color: buttonData['color'] as Color,
                       onPressed: buttonData['onPressed'] as VoidCallback,
@@ -454,7 +448,7 @@ class _StartScreenState extends State<StartScreen>
                   );
                 },
               )
-            : _buildRetroButton(
+            : RetroButton(
                 text: buttonData['text'] as String,
                 color: buttonData['color'] as Color,
                 onPressed: buttonData['onPressed'] as VoidCallback,
@@ -468,6 +462,12 @@ class _StartScreenState extends State<StartScreen>
     );
   }
 
+  Future<void> _stopAndDisposeAudioPlayer() async {
+    debugPrint('Stopping and disposing audio player');
+    await _audioPlayer.stop();
+    await _audioPlayer.dispose();
+  }
+
   void _showHowToPlayDialog() {
     final dialogTitleSize = (buttonFontSize * 1.1).clamp(12.0, 20.0);
     final dialogContentSize = (buttonFontSize * 0.9).clamp(10.0, 16.0);
@@ -477,7 +477,7 @@ class _StartScreenState extends State<StartScreen>
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1A1A),
+        backgroundColor: AppColors.surface,
         contentPadding: EdgeInsets.all(screenWidth * 0.05),
         title: FittedBox(
           fit: BoxFit.scaleDown,
@@ -486,7 +486,7 @@ class _StartScreenState extends State<StartScreen>
             style: TextStyle(
               fontFamily: 'PressStart2P',
               fontSize: dialogTitleSize,
-              color: const Color(0xFF00BFFF),
+              color: AppColors.tertiary,
               fontWeight: FontWeight.normal,
             ),
           ),
@@ -532,71 +532,13 @@ class _StartScreenState extends State<StartScreen>
                 style: TextStyle(
                   fontFamily: 'PressStart2P',
                   fontSize: dialogButtonSize,
-                  color: const Color(0xFF00FF41),
+                  color: AppColors.primary,
                   fontWeight: FontWeight.normal,
                 ),
               ),
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildRetroButton({
-    required String text,
-    required Color color,
-    required VoidCallback onPressed,
-  }) {
-    final horizontalPadding = screenWidth * 0.06;
-    final verticalPadding = safeAreaHeight * 0.02;
-    final maxWidth = isLandscape ? screenWidth * 0.3 : screenWidth * 0.8;
-
-    return Container(
-      width: double.infinity,
-      constraints: BoxConstraints(
-        maxWidth: maxWidth.clamp(200.0, 400.0),
-        minHeight: 48.0, // Minimum touch target
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(4),
-          splashColor: color.withOpacity(0.2),
-          highlightColor: color.withOpacity(0.1),
-          child: Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: horizontalPadding.clamp(16.0, 40.0),
-              vertical: verticalPadding.clamp(12.0, 20.0),
-            ),
-            decoration: BoxDecoration(
-              border: Border.all(color: color, width: 2),
-              borderRadius: BorderRadius.circular(4),
-              boxShadow: [
-                BoxShadow(
-                  color: color.withOpacity(0.3),
-                  blurRadius: 10,
-                  spreadRadius: 0,
-                ),
-              ],
-            ),
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  text,
-                  style: TextStyle(
-                    fontFamily: 'PressStart2P',
-                    fontSize: buttonFontSize.clamp(10.0, 18.0),
-                    color: color,
-                    fontWeight: FontWeight.normal,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -618,7 +560,7 @@ class _StartScreenState extends State<StartScreen>
               style: TextStyle(
                 fontFamily: 'PressStart2P',
                 fontSize: highScoreFontSize,
-                color: const Color(0xFFBF00FF).withOpacity(0.8),
+                color: AppColors.secondary.withOpacity(0.8),
                 fontWeight: FontWeight.normal,
               ),
             ),
@@ -686,7 +628,7 @@ class _StartScreenState extends State<StartScreen>
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1A1A),
+        backgroundColor: AppColors.surface,
         contentPadding: EdgeInsets.all(screenWidth * 0.05),
         title: FittedBox(
           fit: BoxFit.scaleDown,
@@ -695,7 +637,7 @@ class _StartScreenState extends State<StartScreen>
             style: TextStyle(
               fontFamily: 'PressStart2P',
               fontSize: dialogTitleSize,
-              color: const Color(0xFFBF00FF),
+              color: AppColors.secondary,
               fontWeight: FontWeight.normal,
             ),
           ),
@@ -741,7 +683,7 @@ class _StartScreenState extends State<StartScreen>
                 style: TextStyle(
                   fontFamily: 'PressStart2P',
                   fontSize: dialogButtonSize,
-                  color: const Color(0xFF00FF41),
+                  color: AppColors.primary,
                   fontWeight: FontWeight.normal,
                 ),
               ),
@@ -761,7 +703,7 @@ class _StartScreenState extends State<StartScreen>
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1A1A),
+        backgroundColor: AppColors.surface,
         contentPadding: EdgeInsets.all(screenWidth * 0.05),
         title: FittedBox(
           fit: BoxFit.scaleDown,
@@ -770,7 +712,7 @@ class _StartScreenState extends State<StartScreen>
             style: TextStyle(
               fontFamily: 'PressStart2P',
               fontSize: dialogTitleSize,
-              color: const Color(0xFF00BFFF),
+              color: AppColors.tertiary,
               fontWeight: FontWeight.normal,
             ),
           ),
@@ -820,7 +762,7 @@ class _StartScreenState extends State<StartScreen>
                 style: TextStyle(
                   fontFamily: 'PressStart2P',
                   fontSize: dialogButtonSize,
-                  color: const Color(0xFF00FF41),
+                  color: AppColors.primary,
                   fontWeight: FontWeight.normal,
                 ),
               ),
@@ -829,12 +771,6 @@ class _StartScreenState extends State<StartScreen>
         ],
       ),
     );
-  }
-
-  Future<void> _stopAndDisposeAudioPlayer() async {
-    debugPrint('Stopping and disposing audio player');
-    await _audioPlayer.stop();
-    await _audioPlayer.dispose();
   }
 }
 
@@ -847,7 +783,7 @@ class ScanLinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final Paint scanPaint = Paint()
-      ..color = const Color(0xFF00FF41).withOpacity(0.1)
+      ..color = AppColors.primary.withOpacity(0.1)
       ..strokeWidth = 2;
 
     // Draw moving scan line
