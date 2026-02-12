@@ -15,7 +15,8 @@ class SnakePainter extends CustomPainter {
     required this.cellSize,
   });
 
-  static const double inset = 4.0; // Margin from box border
+  // Removed inset that was causing overflow/shift
+  // static const double inset = 4.0;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -26,19 +27,19 @@ class SnakePainter extends CustomPainter {
     // Use fixed game dimensions regardless of container size to prevent changes
     final Size gameSize = Size(gameWidth, gameHeight);
 
-    // Strict clipping to slightly inside game boundaries
-    canvas.clipRect(Rect.fromLTWH(inset, inset, gameWidth - 2 * inset, gameHeight - 2 * inset));
+    // Remove strict clipping that cuts off content or use full size
+    // canvas.clipRect(Rect.fromLTWH(0, 0, gameWidth, gameHeight));
 
     // Gambar background with fixed size
     _drawBackground(canvas, gameSize);
 
-    // Gambar grid with fixed size and inset
+    // Gambar grid
     _drawGrid(canvas, gameSize);
 
-    // Gambar makanan with boundary validation and inset
+    // Gambar makanan
     _drawFood(canvas, gameSize);
 
-    // Gambar snake with boundary validation and inset
+    // Gambar snake
     _drawSnake(canvas, gameSize);
 
     // Gambar efek glitch jika game over
@@ -53,10 +54,7 @@ class SnakePainter extends CustomPainter {
       ..shader = RadialGradient(
         center: Alignment.center,
         radius: 1.0,
-        colors: [
-          AppColors.background,
-          const Color(0xFF050505),
-        ],
+        colors: [AppColors.background, const Color(0xFF050505)],
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
 
     canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), paint);
@@ -65,26 +63,26 @@ class SnakePainter extends CustomPainter {
   /// Gambar grid dengan garis tipis neon
   void _drawGrid(Canvas canvas, Size size) {
     final Paint gridPaint = Paint()
-      ..color = AppColors.surface.withOpacity(0.15) // Reduced opacity from 0.3 to 0.15
-      ..strokeWidth = 0.3 // Reduced from 0.5 to 0.3
+      ..color = AppColors.surface.withOpacity(0.15)
+      ..strokeWidth = 0.3
       ..style = PaintingStyle.stroke;
 
     // Gambar garis vertikal
     for (int x = 0; x <= gameState.gridWidth; x++) {
-      double posX = x * cellSize + inset;
+      double posX = x * cellSize;
       canvas.drawLine(
-        Offset(posX, inset),
-        Offset(posX, gameState.gridHeight * cellSize - inset),
+        Offset(posX, 0),
+        Offset(posX, gameState.gridHeight * cellSize),
         gridPaint,
       );
     }
 
     // Gambar garis horizontal
     for (int y = 0; y <= gameState.gridHeight; y++) {
-      double posY = y * cellSize + inset;
+      double posY = y * cellSize;
       canvas.drawLine(
-        Offset(inset, posY),
-        Offset(gameState.gridWidth * cellSize - inset, posY),
+        Offset(0, posY),
+        Offset(gameState.gridWidth * cellSize, posY),
         gridPaint,
       );
     }
@@ -92,10 +90,9 @@ class SnakePainter extends CustomPainter {
 
   /// Gambar makanan dengan efek berkilau
   void _drawFood(Canvas canvas, Size size) {
-
     final Position food = gameState.food;
-    final double centerX = (food.x + 0.5) * cellSize + inset;
-    final double centerY = (food.y + 0.5) * cellSize + inset;
+    final double centerX = (food.x + 0.5) * cellSize;
+    final double centerY = (food.y + 0.5) * cellSize;
     final double radius = cellSize * 0.4;
 
     // ...existing code...
@@ -137,16 +134,16 @@ class SnakePainter extends CustomPainter {
   /// Gambar snake dengan efek neon dan gradient
   void _drawSnake(Canvas canvas, Size size) {
     final List<Position> snake = gameState.snake;
-    
+
     if (snake.isEmpty) {
       return; // Nothing to draw
     }
-    
+
     for (int i = 0; i < snake.length; i++) {
       final Position segment = snake[i];
       final bool isHead = i == 0;
-      final double left = segment.x * cellSize + inset;
-      final double top = segment.y * cellSize + inset;
+      final double left = segment.x * cellSize;
+      final double top = segment.y * cellSize;
       final double segmentSize = cellSize * 0.9;
       final double offset = (cellSize - segmentSize) / 2;
 
@@ -214,7 +211,7 @@ class SnakePainter extends CustomPainter {
   /// Gambar badan snake dengan gradient yang mengecil
   void _drawSnakeBody(Canvas canvas, Rect rect, int index, int totalLength) {
     final double opacity = 1.0 - (index / totalLength * 0.5);
-    
+
     // Glow effect yang mengecil
     final Paint glowPaint = Paint()
       ..color = AppColors.tertiary.withOpacity(0.3 * opacity)
@@ -256,10 +253,7 @@ class SnakePainter extends CustomPainter {
       final double width = random.nextDouble() * 100 + 20;
       final double height = random.nextDouble() * 5 + 2;
 
-      canvas.drawRect(
-        Rect.fromLTWH(x, y, width, height),
-        glitchPaint,
-      );
+      canvas.drawRect(Rect.fromLTWH(x, y, width, height), glitchPaint);
     }
 
     // Efek scan lines
@@ -268,11 +262,7 @@ class SnakePainter extends CustomPainter {
       ..strokeWidth = 1;
 
     for (double y = 0; y < size.height; y += 4) {
-      canvas.drawLine(
-        Offset(0, y),
-        Offset(size.width, y),
-        scanLinePaint,
-      );
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), scanLinePaint);
     }
   }
 

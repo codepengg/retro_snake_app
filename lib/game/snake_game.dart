@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter/services.dart';
@@ -477,105 +477,100 @@ class _SnakeGameState extends State<SnakeGame>
 
   @override
   Widget build(BuildContext context) {
-    return ScreenUtilInit(
-      designSize: const Size(400, 800),
-      minTextAdapt: true,
-      builder: (context, child) => KeyboardListener(
-        focusNode: _focusNode,
-        onKeyEvent: _handleKeyboardEvent,
-        autofocus: true,
-        child: Scaffold(
-          backgroundColor: AppColors.background,
-          body: SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final double screenWidth = MediaQuery.of(context).size.width;
-                final double screenHeight = MediaQuery.of(context).size.height;
-                final double horizontalMargin = 24.w;
-                final double verticalMargin = 32.h;
-                final double headerHeight = 80.h;
-                final double infoHeight =
-                    100.h; // Increased to accommodate button and text
-                final double availableWidth =
-                    screenWidth - horizontalMargin * 2;
-                final double availableHeight =
-                    screenHeight -
-                    MediaQuery.of(context).padding.top -
-                    MediaQuery.of(context).padding.bottom -
-                    verticalMargin * 2 -
-                    headerHeight -
-                    infoHeight;
+    return KeyboardListener(
+      focusNode: _focusNode,
+      onKeyEvent: _handleKeyboardEvent,
+      autofocus: true,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final double screenWidth = MediaQuery.of(context).size.width;
+              final double screenHeight = MediaQuery.of(context).size.height;
+              final double horizontalMargin = 24.w;
+              final double verticalMargin = 32.h;
+              final double headerHeight = 80.h;
+              final double infoHeight = 160
+                  .h; // Increased to accommodate button and text and avoid overflow
+              final double availableWidth = screenWidth - horizontalMargin * 2;
+              final double availableHeight =
+                  screenHeight -
+                  MediaQuery.of(context).padding.top -
+                  MediaQuery.of(context).padding.bottom -
+                  verticalMargin * 2 -
+                  headerHeight -
+                  infoHeight;
 
-                // Dinamis: gridWidth tetap, gridHeight mengikuti device
-                int gridWidth = 20;
-                double cellSizeW = availableWidth / gridWidth;
-                double cellSizeH = availableHeight / _gridHeight;
-                double cellSize = cellSizeW < cellSizeH ? cellSizeW : cellSizeH;
-                int gridHeight = (availableHeight / cellSize).floor();
+              // Dinamis: gridWidth tetap, gridHeight mengikuti device
+              int gridWidth = 20;
+              double cellSizeW = availableWidth / gridWidth;
+              double cellSizeH = availableHeight / _gridHeight;
+              double cellSize = cellSizeW < cellSizeH ? cellSizeW : cellSizeH;
+              int gridHeight = (availableHeight / cellSize).floor();
 
-                // Clamp gridHeight to valid range
-                gridHeight = gridHeight.clamp(20, 50);
+              // Clamp gridHeight to valid range
+              gridHeight = gridHeight.clamp(20, 50);
 
-                double gameWidth = gridWidth * cellSize;
-                double gameHeight = gridHeight * cellSize;
+              double gameWidth = gridWidth * cellSize;
+              double gameHeight = gridHeight * cellSize;
 
-                // Inisialisasi GameState dengan grid dinamis
-                if (_gameState == null ||
-                    _gridWidth != gridWidth ||
-                    _gridHeight != gridHeight) {
-                  _gridWidth = gridWidth;
-                  _gridHeight = gridHeight;
-                  _gameState = GameState(
-                    gridWidth: gridWidth,
-                    gridHeight: gridHeight,
-                  );
-                  _gameState!.initializeGame();
-                }
+              // Inisialisasi GameState dengan grid dinamis
+              if (_gameState == null ||
+                  _gridWidth != gridWidth ||
+                  _gridHeight != gridHeight) {
+                _gridWidth = gridWidth;
+                _gridHeight = gridHeight;
+                _gameState = GameState(
+                  gridWidth: gridWidth,
+                  gridHeight: gridHeight,
+                );
+                _gameState!.initializeGame();
+              }
 
-                return Column(
-                  children: [
-                    _buildHeader(),
-                    SizedBox(height: 10.h),
-                    Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: horizontalMargin,
-                        vertical: verticalMargin / 2, // Reduced vertical margin
-                      ),
-                      child: Center(
-                        child: Container(
-                          width: gameWidth,
-                          height: gameHeight,
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                              color: AppColors.primary.withOpacity(0.5),
-                              width: 2.w,
-                            ),
-                            borderRadius: BorderRadius.circular(8.r),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.primary.withOpacity(0.1),
-                                blurRadius: 10,
-                                spreadRadius: 0,
-                              ),
-                            ],
+              return Column(
+                children: [
+                  _buildHeader(),
+                  SizedBox(height: 10.h),
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: horizontalMargin,
+                      vertical: verticalMargin / 2, // Reduced vertical margin
+                    ),
+                    child: Center(
+                      child: Container(
+                        width: gameWidth,
+                        height: gameHeight,
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: AppColors.primary.withOpacity(0.5),
+                            width: 2.w,
                           ),
-                          child: ClipRect(
-                            child: SizedBox(
-                              width: gameWidth,
-                              height: gameHeight,
-                              child: GestureDetector(
-                                onPanUpdate:
-                                    (
-                                      details,
-                                    ) {}, // Consume update to prevent scroll
-                                onPanEnd: _handleSwipe,
-                                child: CustomPaint(
-                                  size: Size(gameWidth, gameHeight),
-                                  painter: SnakePainter(
-                                    gameState: _gameState!,
-                                    glitchAnimation: _glitchAnimation,
-                                    cellSize: cellSize,
-                                  ),
+                          borderRadius: BorderRadius.circular(8.r),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primary.withOpacity(0.1),
+                              blurRadius: 10,
+                              spreadRadius: 0,
+                            ),
+                          ],
+                        ),
+                        child: ClipRect(
+                          child: SizedBox(
+                            width: gameWidth,
+                            height: gameHeight,
+                            child: GestureDetector(
+                              onPanUpdate:
+                                  (
+                                    details,
+                                  ) {}, // Consume update to prevent scroll
+                              onPanEnd: _handleSwipe,
+                              child: CustomPaint(
+                                size: Size(gameWidth, gameHeight),
+                                painter: SnakePainter(
+                                  gameState: _gameState!,
+                                  glitchAnimation: _glitchAnimation,
+                                  cellSize: cellSize,
                                 ),
                               ),
                             ),
@@ -583,16 +578,18 @@ class _SnakeGameState extends State<SnakeGame>
                         ),
                       ),
                     ),
-                    Expanded(
+                  ),
+                  Expanded(
+                    child: SingleChildScrollView(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [_buildGameStateButton(), _buildSwipeInfo()],
                       ),
                     ),
-                  ],
-                );
-              },
-            ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
