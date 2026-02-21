@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter/services.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:retro_snake/ui/app_colors.dart';
 import 'game_state.dart';
 import 'snake_painter.dart';
 
@@ -48,9 +49,10 @@ class _SnakeGameState extends State<SnakeGame>
         'Geser layar ke atas/bawah/kiri/kanan untuk mengontrol ular.\nMakan makanan, hindari tabrakan dinding dan tubuh sendiri.',
         style: TextStyle(
           fontFamily: 'PressStart2P',
-          fontSize: 12.sp,
-          color: Colors.white.withOpacity(0.7),
+          fontSize: 10.sp,
+          color: AppColors.textDim,
           fontWeight: FontWeight.normal,
+          height: 1.5,
         ),
         textAlign: TextAlign.center,
       ),
@@ -127,9 +129,21 @@ class _SnakeGameState extends State<SnakeGame>
       _glitchController.stop();
     }
     _glitchController.dispose();
-    _audioPlayer.dispose();
-    _bgAudioPlayer.stop();
-    _bgAudioPlayer.dispose();
+
+    // Safely dispose audio players
+    try {
+      _audioPlayer.dispose();
+    } catch (e) {
+      debugPrint('Error disposing audio player: $e');
+    }
+
+    try {
+      _bgAudioPlayer.stop();
+      _bgAudioPlayer.dispose();
+    } catch (e) {
+      debugPrint('Error disposing bg audio player: $e');
+    }
+
     _focusNode.dispose();
     super.dispose();
   }
@@ -204,7 +218,7 @@ class _SnakeGameState extends State<SnakeGame>
           if (_gameState!.status == GameStatus.win) {
             debugPrint('🏆 You Win! Final score: ${_gameState!.score}');
             _bgAudioPlayer.stop();
-            _bgAudioPlayer.dispose();
+            // _bgAudioPlayer.dispose(); // Don't dispose here to prevent errors
             _saveHighScore();
 
             // Navigate to game over screen with win indicator
@@ -224,7 +238,7 @@ class _SnakeGameState extends State<SnakeGame>
           } else if (gameOver) {
             debugPrint('💀 Game Over! Final score: ${_gameState!.score}');
             _bgAudioPlayer.stop();
-            _bgAudioPlayer.dispose();
+            // _bgAudioPlayer.dispose(); // Don't dispose here to prevent errors
             _playCrashSound().then((onValue) {
               _saveHighScore();
 
@@ -305,7 +319,9 @@ class _SnakeGameState extends State<SnakeGame>
   Future<void> _playCrashSound() async {
     try {
       debugPrint('🔊 Attempting to play crash sound effect...');
-      await _audioPlayer.play(AssetSource('sounds/crash-wall-sound-effect.mp3'));
+      await _audioPlayer.play(
+        AssetSource('sounds/crash-wall-sound-effect.mp3'),
+      );
       debugPrint('✅ Crash sound effect played successfully.');
     } catch (e) {
       debugPrint('❌ Sound not found: crash. Error: $e');
@@ -315,12 +331,22 @@ class _SnakeGameState extends State<SnakeGame>
   /// Play background music during gameplay
   void _playBackgroundMusic() async {
     try {
-      await _bgAudioPlayer.stop();
+      // Check if already playing to avoid restarting
+      if (_bgAudioPlayer.state == PlayerState.playing) return;
+
       debugPrint('🔊 Attempting to play background music...');
       await _bgAudioPlayer.setReleaseMode(ReleaseMode.loop);
-      await _bgAudioPlayer.play(AssetSource('sounds/playing-sound-effect.mp3'));
+
+      // Use resume if paused, otherwise play from start
+      if (_bgAudioPlayer.state == PlayerState.paused) {
+        await _bgAudioPlayer.resume();
+      } else {
+        await _bgAudioPlayer.play(
+          AssetSource('sounds/playing-sound-effect.mp3'),
+        );
+      }
     } catch (e) {
-      debugPrint('Background music not found');
+      debugPrint('Background music error: $e');
     }
   }
 
@@ -383,7 +409,8 @@ class _SnakeGameState extends State<SnakeGame>
       vertical: 12,
     );
 
-    if (_gameState?.status == GameStatus.gameOver || _gameState?.status == GameStatus.win) {
+    if (_gameState?.status == GameStatus.gameOver ||
+        _gameState?.status == GameStatus.win) {
       // Redirect to game over screen immediately
       debugPrint(
         '🎮 Game ended (${_gameState?.status}) - redirecting to game over screen immediately',
@@ -403,7 +430,7 @@ class _SnakeGameState extends State<SnakeGame>
           ElevatedButton(
             onPressed: _restartGame,
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF00FF41),
+              backgroundColor: AppColors.primary,
               foregroundColor: Colors.black,
               padding: buttonPadding,
               minimumSize: const Size(240, buttonHeight), // Full width
@@ -425,7 +452,7 @@ class _SnakeGameState extends State<SnakeGame>
       return ElevatedButton(
         onPressed: _togglePause,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF00BFFF),
+          backgroundColor: AppColors.tertiary,
           foregroundColor: Colors.black,
           padding: buttonPadding,
           minimumSize: const Size(
@@ -458,7 +485,7 @@ class _SnakeGameState extends State<SnakeGame>
         onKeyEvent: _handleKeyboardEvent,
         autofocus: true,
         child: Scaffold(
-          backgroundColor: const Color(0xFF0D0D0D),
+          backgroundColor: AppColors.background,
           body: SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -467,8 +494,8 @@ class _SnakeGameState extends State<SnakeGame>
                 final double horizontalMargin = 24.w;
                 final double verticalMargin = 32.h;
                 final double headerHeight = 80.h;
-                final double infoHeight = 60
-                    .h; // Jika ingin lebih dinamis, bisa gunakan IntrinsicHeight
+                final double infoHeight =
+                    100.h; // Increased to accommodate button and text
                 final double availableWidth =
                     screenWidth - horizontalMargin * 2;
                 final double availableHeight =
@@ -485,6 +512,10 @@ class _SnakeGameState extends State<SnakeGame>
                 double cellSizeH = availableHeight / _gridHeight;
                 double cellSize = cellSizeW < cellSizeH ? cellSizeW : cellSizeH;
                 int gridHeight = (availableHeight / cellSize).floor();
+
+                // Clamp gridHeight to valid range
+                gridHeight = gridHeight.clamp(20, 50);
+
                 double gameWidth = gridWidth * cellSize;
                 double gameHeight = gridHeight * cellSize;
 
@@ -504,11 +535,11 @@ class _SnakeGameState extends State<SnakeGame>
                 return Column(
                   children: [
                     _buildHeader(),
-                    SizedBox(height: 20.h),
+                    SizedBox(height: 10.h),
                     Padding(
                       padding: EdgeInsets.symmetric(
                         horizontal: horizontalMargin,
-                        vertical: verticalMargin,
+                        vertical: verticalMargin / 2, // Reduced vertical margin
                       ),
                       child: Center(
                         child: Container(
@@ -516,16 +547,27 @@ class _SnakeGameState extends State<SnakeGame>
                           height: gameHeight,
                           decoration: BoxDecoration(
                             border: Border.all(
-                              color: const Color(0xFF00FF41).withOpacity(0.5),
+                              color: AppColors.primary.withOpacity(0.5),
                               width: 2.w,
                             ),
                             borderRadius: BorderRadius.circular(8.r),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.primary.withOpacity(0.1),
+                                blurRadius: 10,
+                                spreadRadius: 0,
+                              ),
+                            ],
                           ),
                           child: ClipRect(
                             child: SizedBox(
                               width: gameWidth,
                               height: gameHeight,
                               child: GestureDetector(
+                                onPanUpdate:
+                                    (
+                                      details,
+                                    ) {}, // Consume update to prevent scroll
                                 onPanEnd: _handleSwipe,
                                 child: CustomPaint(
                                   size: Size(gameWidth, gameHeight),
@@ -541,9 +583,12 @@ class _SnakeGameState extends State<SnakeGame>
                         ),
                       ),
                     ),
-                    SizedBox(height: 12.h),
-                    // _buildGameStateButton(),
-                    // _buildSwipeInfo(),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [_buildGameStateButton(), _buildSwipeInfo()],
+                      ),
+                    ),
                   ],
                 );
               },
@@ -568,7 +613,7 @@ class _SnakeGameState extends State<SnakeGame>
                 style: TextStyle(
                   fontFamily: 'PressStart2P',
                   fontSize: 12.sp,
-                  color: const Color(0xFF00FF41).withOpacity(0.8),
+                  color: AppColors.primary.withOpacity(0.8),
                   fontWeight: FontWeight.normal,
                 ),
               ),
@@ -577,7 +622,7 @@ class _SnakeGameState extends State<SnakeGame>
                 '${_gameState?.score.toString().padLeft(6, '0') ?? '000000'}',
                 style: TextStyle(
                   fontSize: 16.sp,
-                  color: const Color(0xFF00FF41),
+                  color: AppColors.primary,
                   fontWeight: FontWeight.normal,
                 ),
               ),
@@ -591,7 +636,7 @@ class _SnakeGameState extends State<SnakeGame>
                 style: TextStyle(
                   fontFamily: 'PressStart2P',
                   fontSize: 12.sp,
-                  color: const Color(0xFFBF00FF).withOpacity(0.8),
+                  color: AppColors.secondary.withOpacity(0.8),
                   fontWeight: FontWeight.normal,
                 ),
               ),
@@ -601,7 +646,7 @@ class _SnakeGameState extends State<SnakeGame>
                 style: TextStyle(
                   fontFamily: 'PressStart2P',
                   fontSize: 16.sp,
-                  color: const Color(0xFFBF00FF),
+                  color: AppColors.secondary,
                   fontWeight: FontWeight.normal,
                 ),
               ),

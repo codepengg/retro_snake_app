@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:retro_snake/ui/app_colors.dart';
 import 'ui/start_screen.dart';
 import 'ui/game_over_screen.dart';
 import 'game/snake_game.dart';
@@ -62,12 +63,12 @@ class RetroSnakeApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           brightness: Brightness.dark,
-          scaffoldBackgroundColor: const Color(0xFF0D0D0D),
+          scaffoldBackgroundColor: AppColors.background,
           colorScheme: const ColorScheme.dark(
-            primary: Color(0xFF00FF41),
-            secondary: Color(0xFFBF00FF),
-            tertiary: Color(0xFF00BFFF),
-            surface: Color(0xFF1A1A1A),
+            primary: AppColors.primary,
+            secondary: AppColors.secondary,
+            tertiary: AppColors.tertiary,
+            surface: AppColors.surface,
           ),
           fontFamily: 'Courier',
           textTheme: TextTheme(
@@ -105,9 +106,9 @@ class RetroSnakeApp extends StatelessWidget {
           elevatedButtonTheme: ElevatedButtonThemeData(
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.transparent,
-              foregroundColor: const Color(0xFF00FF41),
+              foregroundColor: AppColors.primary,
               side: const BorderSide(
-                color: Color(0xFF00FF41),
+                color: AppColors.primary,
                 width: 2,
               ),
               shape: RoundedRectangleBorder(
