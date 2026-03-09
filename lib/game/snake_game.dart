@@ -41,20 +41,85 @@ class _SnakeGameState extends State<SnakeGame>
 
   // Ukuran cell berdasarkan layar
   // double _cellSize = 20.0; // unused
-  /// Info swipe untuk kontrol
-  Widget _buildSwipeInfo() {
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 16.h, horizontal: 24.w),
-      child: Text(
-        'Geser layar ke atas/bawah/kiri/kanan untuk mengontrol ular.\nMakan makanan, hindari tabrakan dinding dan tubuh sendiri.',
-        style: TextStyle(
-          fontFamily: 'PressStart2P',
-          fontSize: 10.sp,
-          color: AppColors.textDim,
-          fontWeight: FontWeight.normal,
-          height: 1.5,
+  /// Build a single arrow button for the D-pad
+  Widget _buildArrowButton({
+    required IconData icon,
+    required Direction direction,
+  }) {
+    final double btnSize = 56.w.clamp(44.0, 72.0);
+    return GestureDetector(
+      onTap: () {
+        if (_gameState != null &&
+            (_gameState!.status == GameStatus.playing ||
+                _gameState!.status == GameStatus.paused)) {
+          _gameState!.setDirection(direction);
+        }
+      },
+      child: Container(
+        width: btnSize,
+        height: btnSize,
+        decoration: BoxDecoration(
+          color: AppColors.primary.withOpacity(0.12),
+          borderRadius: BorderRadius.circular(14.r),
+          border: Border.all(
+            color: AppColors.primary.withOpacity(0.5),
+            width: 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primary.withOpacity(0.15),
+              blurRadius: 8,
+              spreadRadius: 0,
+            ),
+          ],
         ),
-        textAlign: TextAlign.center,
+        child: Icon(
+          icon,
+          color: AppColors.primary,
+          size: (btnSize * 0.5).clamp(20.0, 32.0),
+        ),
+      ),
+    );
+  }
+
+  /// Build the directional D-pad controls
+  Widget _buildDirectionalPad() {
+    final double btnSize = 56.w.clamp(44.0, 72.0);
+    final double gap = 4.w.clamp(2.0, 6.0);
+
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 8.h),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // UP button
+          _buildArrowButton(
+            icon: Icons.arrow_upward_rounded,
+            direction: Direction.up,
+          ),
+          SizedBox(height: gap),
+          // LEFT — spacer — RIGHT
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildArrowButton(
+                icon: Icons.arrow_back_rounded,
+                direction: Direction.left,
+              ),
+              SizedBox(width: btnSize + gap * 2),
+              _buildArrowButton(
+                icon: Icons.arrow_forward_rounded,
+                direction: Direction.right,
+              ),
+            ],
+          ),
+          SizedBox(height: gap),
+          // DOWN button
+          _buildArrowButton(
+            icon: Icons.arrow_downward_rounded,
+            direction: Direction.down,
+          ),
+        ],
       ),
     );
   }
@@ -491,8 +556,8 @@ class _SnakeGameState extends State<SnakeGame>
               final double horizontalMargin = 24.w;
               final double verticalMargin = 32.h;
               final double headerHeight = 80.h;
-              final double infoHeight = 160
-                  .h; // Increased to accommodate button and text and avoid overflow
+              final double infoHeight =
+                  260.h; // Accommodate D-pad + pause button
               final double availableWidth = screenWidth - horizontalMargin * 2;
               final double availableHeight =
                   screenHeight -
@@ -583,7 +648,13 @@ class _SnakeGameState extends State<SnakeGame>
                     child: SingleChildScrollView(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
-                        children: [_buildGameStateButton(), _buildSwipeInfo()],
+                        children: [
+                          SizedBox(height: 8.h),
+                          _buildGameStateButton(),
+                          if (_gameState?.status == GameStatus.playing ||
+                              _gameState?.status == GameStatus.paused)
+                            _buildDirectionalPad(),
+                        ],
                       ),
                     ),
                   ),
