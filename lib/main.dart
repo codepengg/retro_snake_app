@@ -2,63 +2,52 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:retro_snake/ui/app_colors.dart';
+import 'package:retro_snake/ads/ad_manager.dart';
 import 'ui/start_screen.dart';
 import 'ui/game_over_screen.dart';
 import 'game/snake_game.dart';
 
-/// Font family name for the retro font
+/// Font family name for the retro font.
+///
+/// Declared in `pubspec.yaml` under `flutter: fonts:`, so it is guaranteed to be
+/// bundled. [kFallbackFontFamily] covers the case where a platform fails to
+/// render a glyph the retro font does not contain.
 const String kRetroFontFamily = 'PressStart2P';
 
-/// Fallback monospace font family
+/// Fallback font family for glyphs missing from the retro font.
 const String kFallbackFontFamily = 'monospace';
 
-/// Check if the custom font asset exists
-Future<bool> _validateFontExists() async {
-  try {
-    // Check if the font file exists in assets
-    await rootBundle.load('assets/fonts/PressStart2P.ttf');
-    debugPrint('✅ Font validation: PressStart2P.ttf found');
-    return true;
-  } catch (e) {
-    debugPrint('⚠️ Font validation: PressStart2P.ttf not found, falling back to monospace');
-    return false;
-  }
-}
-
-/// Get the appropriate font family based on availability
-String _getFontFamily(bool fontExists) {
-  return fontExists ? kRetroFontFamily : kFallbackFontFamily;
+/// Route names.
+abstract final class Routes {
+  static const String home = '/';
+  static const String game = '/game';
+  static const String gameOver = '/game-over';
 }
 
 void main() async {
-  // Ensure Flutter is initialized
   WidgetsFlutterBinding.ensureInitialized();
-  
-  // Validate font existence
-  final bool fontExists = await _validateFontExists();
-  final String activeFont = _getFontFamily(fontExists);
-  
-  // Set preferred orientations (optional - for mobile)
+
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
-  
-  runApp(RetroSnakeApp(fontFamily: activeFont));
+
+  await AdManager.initializeAds();
+  AdManager.loadInterstitialAd();
+
+  runApp(const RetroSnakeApp());
 }
 
-/// Main application class untuk Retro Snake game
+/// Main application widget for the Retro Snake game.
 class RetroSnakeApp extends StatelessWidget {
-  final String fontFamily;
-  
-  const RetroSnakeApp({super.key, required this.fontFamily});
+  const RetroSnakeApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return ScreenUtilInit(
       designSize: const Size(400, 800),
       minTextAdapt: true,
-      builder: (_, __) => MaterialApp(
+      builder: (_, _) => MaterialApp(
         title: 'Retro Snake',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
@@ -70,47 +59,14 @@ class RetroSnakeApp extends StatelessWidget {
             tertiary: AppColors.tertiary,
             surface: AppColors.surface,
           ),
-          fontFamily: 'Courier',
-          textTheme: TextTheme(
-            displayLarge: TextStyle(
-              fontFamily: fontFamily,
-              fontFamilyFallback: const [kFallbackFontFamily],
-              color: Colors.white,
-              fontWeight: FontWeight.normal,
-            ),
-            displayMedium: TextStyle(
-              fontFamily: fontFamily,
-              fontFamilyFallback: const [kFallbackFontFamily],
-              color: Colors.white,
-              fontWeight: FontWeight.normal,
-            ),
-            displaySmall: TextStyle(
-              fontFamily: fontFamily,
-              fontFamilyFallback: const [kFallbackFontFamily],
-              color: Colors.white,
-              fontWeight: FontWeight.normal,
-            ),
-            bodyLarge: TextStyle(
-              fontFamily: fontFamily,
-              fontFamilyFallback: const [kFallbackFontFamily],
-              color: Colors.white,
-              fontWeight: FontWeight.normal,
-            ),
-            bodyMedium: TextStyle(
-              fontFamily: fontFamily,
-              fontFamilyFallback: const [kFallbackFontFamily],
-              color: Colors.white,
-              fontWeight: FontWeight.normal,
-            ),
-          ),
+          // Applies to every Text in the app unless overridden locally.
+          fontFamily: kRetroFontFamily,
+          fontFamilyFallback: const [kFallbackFontFamily],
           elevatedButtonTheme: ElevatedButtonThemeData(
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.transparent,
               foregroundColor: AppColors.primary,
-              side: const BorderSide(
-                color: AppColors.primary,
-                width: 2,
-              ),
+              side: const BorderSide(color: AppColors.primary, width: 2),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(4),
               ),
@@ -118,55 +74,13 @@ class RetroSnakeApp extends StatelessWidget {
             ),
           ),
         ),
-        initialRoute: '/',
+        initialRoute: Routes.home,
         routes: {
-          '/': (context) => const StartScreen(),
-          '/game': (context) => const GameWrapper(),
-          '/game-over': (context) => const GameOverScreen(),
-        },
-        onGenerateRoute: (settings) {
-          switch (settings.name) {
-            case '/game-over':
-              final args = settings.arguments as Map<String, dynamic>?;
-              return MaterialPageRoute(
-                builder: (context) => GameOverScreen(
-                  finalScore: args?['score'],
-                ),
-              );
-            default:
-              return null;
-          }
+          Routes.home: (context) => const StartScreen(),
+          Routes.game: (context) => const SnakeGame(),
+          Routes.gameOver: (context) => const GameOverScreen(),
         },
       ),
-    );
-  }
-}
-
-/// Wrapper untuk game yang menangani lifecycle dan state management
-class GameWrapper extends StatefulWidget {
-  const GameWrapper({super.key});
-
-  @override
-  State<GameWrapper> createState() => _GameWrapperState();
-}
-
-class _GameWrapperState extends State<GameWrapper> {
-  @override
-  void initState() {
-    super.initState();
-    // Bisa menambahkan initialization logic di sini jika diperlukan
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return PopScope(
-      // Handle back button - kembali ke start screen
-      onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) {
-          Navigator.pushReplacementNamed(context, '/');
-        }
-      },
-      child: const SnakeGame(),
     );
   }
 }

@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.2.0+6 # MINOR: Refactored UI with Retro theme and fixed gameplay bugs
+version: 1.3.0+8 # MINOR: Added Google Mobile Ads for monetization
 
 environment:
   sdk: ^3.9.0
@@ -35,6 +35,7 @@ dependencies:
   shared_preferences: ^2.2.2
   flutter_screenutil: ^5.9.0
   package_info_plus: ^5.0.0
+  google_mobile_ads: ^5.1.0
 
 dev_dependencies:
   flutter_test:
@@ -59,13 +60,10 @@ flutter:
   uses-material-design: true
 
   # Assets for sounds and images
+  # NOTE: fonts are declared under `fonts:` below, not here — listing the
+  # directory as an asset would bundle the .ttf a second time.
   assets:
     - assets/sounds/
-    - assets/fonts/
-    - assets/sounds/start-screen-sound-effect.mp3
-    - assets/sounds/playing-sound-effect.mp3
-    - assets/sounds/eating-sound-effect.mp3
-    - assets/sounds/crash-wall-sound-effect.mp3
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
@@ -73,8 +71,8 @@ flutter:
   # For details regarding adding assets from package dependencies, see
   # https://flutter.dev/to/asset-from-package
 
-  # Custom fonts for retro theme (will use system fallback until font is added)
-  # fonts:
-  #   - family: PressStart2P
-  #     fonts:
-  #       - asset: assets/fonts/PressStart2P.ttf
+  # Custom font for the retro theme.
+  fonts:
+    - family: PressStart2P
+      fonts:
+        - asset: assets/fonts/PressStart2P.ttf

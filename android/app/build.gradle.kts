@@ -55,10 +55,13 @@ android {
 
     buildTypes {
         release {
-            // Use the release signing config when available. If key.properties is
-            // not present the release build will fail and you should provide a
-            // proper keystore or configure Play App Signing instead.
-            signingConfig = signingConfigs.getByName("release")
+            // Use Google Play App Signing - upload unsigned bundle to Play Console
+            // They will sign it with their managed keystore
+            signingConfig = if (keystorePropertiesFile.exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                null // Let Google Play sign it
+            }
             // You can enable ProGuard/minification or keep defaults for Flutter.
             // isMinifyEnabled = false
         }
