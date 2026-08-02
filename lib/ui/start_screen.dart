@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:retro_snake/main.dart';
 import 'package:retro_snake/ui/app_colors.dart';
 import 'package:retro_snake/ui/common/retro_button.dart';
 
@@ -29,6 +30,12 @@ class _StartScreenState extends State<StartScreen>
   int _highScore = 0;
   Timer? _glitchTimer;
   late ScrollController _scrollController;
+
+  /// Fixed jitter/glitch geometry, generated once. Previously these were
+  /// re-randomised inside build via `Random()` and `DateTime.now()`, which ran
+  /// on every animation frame.
+  late final Offset _titleJitter;
+  late final List<_GlitchBar> _glitchBars;
 
   // Responsive breakpoints
   bool get isSmallScreen => MediaQuery.of(context).size.width < 400;
@@ -75,6 +82,19 @@ class _StartScreenState extends State<StartScreen>
 
     _scrollController = ScrollController();
 
+    final random = Random();
+    _titleJitter = Offset(random.nextDouble() - 0.5, random.nextDouble() - 0.5);
+    _glitchBars = List.generate(
+      5,
+      (_) => _GlitchBar(
+        leftFactor: random.nextDouble(),
+        topFactor: random.nextDouble(),
+        width: random.nextDouble() * 200 + 50,
+        height: random.nextDouble() * 10 + 2,
+        color: _kGlitchColors[random.nextInt(_kGlitchColors.length)],
+      ),
+    );
+
     // Setup animations
     _setupAnimations();
 
@@ -96,38 +116,35 @@ class _StartScreenState extends State<StartScreen>
     _scanLineController.dispose();
     _glitchTimer?.cancel();
     _scrollController.dispose();
-    debugPrint('Stopping start screen sound effect');
-    _audioPlayer.stop();
-    _audioPlayer.dispose();
-    debugPrint('Stopping start screen background music');
+    unawaited(_audioPlayer.dispose());
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.detached) {
-      debugPrint('App is not active, stopping audio players');
-      _audioPlayer.stop();
-      _audioPlayer.dispose();
-    }
-    if (state == AppLifecycleState.resumed) {
-      debugPrint('App resumed, optionally restart background music');
-      _playStartScreenSound();
+    // Only stop here. Disposing on background left the player unusable on
+    // resume (and double-disposed it in dispose()); dispose() is the sole
+    // owner of the player's lifetime.
+    switch (state) {
+      case AppLifecycleState.paused:
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.detached:
+      case AppLifecycleState.hidden:
+        _audioPlayer.stop();
+      case AppLifecycleState.resumed:
+        _playStartScreenSound();
     }
   }
 
   Future<void> _playStartScreenSound() async {
     try {
       await _audioPlayer.stop();
-      debugPrint('Playing start screen sound effect');
       await _audioPlayer.setReleaseMode(ReleaseMode.stop);
       await _audioPlayer.play(
         AssetSource('sounds/start-screen-sound-effect.mp3'),
       );
     } catch (e) {
-      debugPrint('Start screen sound effect not found');
+      debugPrint('Start screen sound effect failed: $e');
     }
   }
 
@@ -332,7 +349,7 @@ class _StartScreenState extends State<StartScreen>
                   2 * _glitchAnimation.value,
                   1 * _glitchAnimation.value,
                 ),
-                child: _buildTitleText(Colors.red.withOpacity(0.7)),
+                child: _buildTitleText(Colors.red.withValues(alpha: 0.7)),
               ),
 
             if (_glitchAnimation.value > 0.3)
@@ -341,14 +358,14 @@ class _StartScreenState extends State<StartScreen>
                   -1 * _glitchAnimation.value,
                   -1 * _glitchAnimation.value,
                 ),
-                child: _buildTitleText(Colors.blue.withOpacity(0.7)),
+                child: _buildTitleText(Colors.blue.withValues(alpha: 0.7)),
               ),
 
             // Main title
             Transform.translate(
               offset: Offset(
-                (Random().nextDouble() - 0.5) * 4 * _glitchAnimation.value,
-                (Random().nextDouble() - 0.5) * 2 * _glitchAnimation.value,
+                _titleJitter.dx * 4 * _glitchAnimation.value,
+                _titleJitter.dy * 2 * _glitchAnimation.value,
               ),
               child: _buildTitleText(AppColors.primary),
             ),
@@ -361,7 +378,7 @@ class _StartScreenState extends State<StartScreen>
   Widget _buildTitleText(Color color) {
     return ShaderMask(
       shaderCallback: (bounds) => LinearGradient(
-        colors: [color, color.withOpacity(0.8), color],
+        colors: [color, color.withValues(alpha: 0.8), color],
         stops: const [0.0, 0.5, 1.0],
       ).createShader(bounds),
       child: FittedBox(
@@ -394,7 +411,7 @@ class _StartScreenState extends State<StartScreen>
           style: TextStyle(
             fontFamily: 'PressStart2P',
             fontSize: subtitleFontSize.clamp(8.0, 16.0),
-            color: AppColors.tertiary.withOpacity(0.8),
+            color: AppColors.tertiary.withValues(alpha: 0.8),
             letterSpacing: letterSpacing,
             fontWeight: FontWeight.normal,
           ),
@@ -409,9 +426,11 @@ class _StartScreenState extends State<StartScreen>
         'text': 'START GAME',
         'color': AppColors.primary,
         'onPressed': () async {
-          await _stopAndDisposeAudioPlayer();
+          // stop(), not dispose(): this screen stays mounted underneath the
+          // game route and needs a working player when the user returns.
+          await _audioPlayer.stop();
           if (!mounted) return;
-          Navigator.pushNamed(context, '/game');
+          Navigator.pushNamed(context, Routes.game);
         },
         'isPrimary': true,
       },
@@ -462,12 +481,6 @@ class _StartScreenState extends State<StartScreen>
     );
   }
 
-  Future<void> _stopAndDisposeAudioPlayer() async {
-    debugPrint('Stopping and disposing audio player');
-    await _audioPlayer.stop();
-    await _audioPlayer.dispose();
-  }
-
   void _showHowToPlayDialog() {
     final dialogTitleSize = (buttonFontSize * 1.1).clamp(12.0, 20.0);
     final dialogContentSize = (buttonFontSize * 0.9).clamp(10.0, 16.0);
@@ -515,7 +528,7 @@ class _StartScreenState extends State<StartScreen>
                 style: TextStyle(
                   fontFamily: 'PressStart2P',
                   fontSize: dialogSubtextSize,
-                  color: Colors.white.withOpacity(0.6),
+                  color: Colors.white.withValues(alpha: 0.6),
                   fontWeight: FontWeight.normal,
                 ),
               ),
@@ -560,7 +573,7 @@ class _StartScreenState extends State<StartScreen>
               style: TextStyle(
                 fontFamily: 'PressStart2P',
                 fontSize: highScoreFontSize,
-                color: AppColors.secondary.withOpacity(0.8),
+                color: AppColors.secondary.withValues(alpha: 0.8),
                 fontWeight: FontWeight.normal,
               ),
             ),
@@ -576,7 +589,7 @@ class _StartScreenState extends State<StartScreen>
             style: TextStyle(
               fontFamily: 'PressStart2P',
               fontSize: creditsFontSize,
-              color: Colors.white.withOpacity(0.4),
+              color: Colors.white.withValues(alpha: 0.4),
               height: 1.5,
               fontWeight: FontWeight.normal,
             ),
@@ -592,27 +605,22 @@ class _StartScreenState extends State<StartScreen>
       builder: (context, child) {
         if (_glitchAnimation.value == 0) return const SizedBox();
 
-        final screenWidth = MediaQuery.of(context).size.width;
-        final screenHeight = MediaQuery.of(context).size.height;
-        const colors = [Colors.red, Colors.blue, Colors.green];
-        
+        final size = MediaQuery.of(context).size;
+
         return Stack(
           children: [
-            // Random glitch rectangles with individually seeded random instances
-            ...List.generate(5, (index) {
-              // Create a unique random instance for each rectangle using combined seed
-              final random = Random(DateTime.now().microsecondsSinceEpoch + index * 1000);
-              return Positioned(
-                left: random.nextDouble() * screenWidth,
-                top: random.nextDouble() * screenHeight,
+            for (final bar in _glitchBars)
+              Positioned(
+                left: bar.leftFactor * size.width,
+                top: bar.topFactor * size.height,
                 child: Container(
-                  width: random.nextDouble() * 200 + 50,
-                  height: random.nextDouble() * 10 + 2,
-                  color: colors[random.nextInt(3)]
-                      .withOpacity(0.5 * _glitchAnimation.value),
+                  width: bar.width,
+                  height: bar.height,
+                  color: bar.color.withValues(
+                    alpha: 0.5 * _glitchAnimation.value,
+                  ),
                 ),
-              );
-            }),
+              ),
           ],
         );
       },
@@ -666,87 +674,8 @@ class _StartScreenState extends State<StartScreen>
                 style: TextStyle(
                   fontFamily: 'PressStart2P',
                   fontSize: dialogSubtextSize,
-                  color: Colors.white.withOpacity(0.6),
+                  color: Colors.white.withValues(alpha: 0.6),
                   fontWeight: FontWeight.normal,
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                'CLOSE',
-                style: TextStyle(
-                  fontFamily: 'PressStart2P',
-                  fontSize: dialogButtonSize,
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.normal,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showSettingsDialog() {
-    final dialogTitleSize = (buttonFontSize * 1.1).clamp(12.0, 20.0);
-    final dialogContentSize = (buttonFontSize * 0.9).clamp(10.0, 16.0);
-    final dialogSubtextSize = (buttonFontSize * 0.7).clamp(8.0, 12.0);
-    final dialogButtonSize = (buttonFontSize * 0.8).clamp(10.0, 14.0);
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        contentPadding: EdgeInsets.all(screenWidth * 0.05),
-        title: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            'SETTINGS',
-            style: TextStyle(
-              fontFamily: 'PressStart2P',
-              fontSize: dialogTitleSize,
-              color: AppColors.tertiary,
-              fontWeight: FontWeight.normal,
-            ),
-          ),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                'Sound: ON\nDifficulty: NORMAL\nControls: ARROWS',
-                textAlign: TextAlign.left,
-                style: TextStyle(
-                  fontFamily: 'PressStart2P',
-                  fontSize: dialogContentSize,
-                  color: Colors.white,
-                  fontWeight: FontWeight.normal,
-                ),
-              ),
-            ),
-            SizedBox(height: verticalSpacing * 1.5),
-            Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  'Settings will be\nadded in future updates!',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'PressStart2P',
-                    fontSize: dialogSubtextSize,
-                    color: Colors.white.withOpacity(0.6),
-                    fontWeight: FontWeight.normal,
-                  ),
                 ),
               ),
             ),
@@ -774,6 +703,8 @@ class _StartScreenState extends State<StartScreen>
   }
 }
 
+const List<Color> _kGlitchColors = [Colors.red, Colors.blue, Colors.green];
+
 /// CustomPainter untuk efek scan line CRT
 class ScanLinePainter extends CustomPainter {
   final double progress;
@@ -783,25 +714,42 @@ class ScanLinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final Paint scanPaint = Paint()
-      ..color = AppColors.primary.withOpacity(0.1)
+      ..color = AppColors.primary.withValues(alpha: 0.1)
       ..strokeWidth = 2;
 
     // Draw moving scan line
     double y = size.height * progress;
     canvas.drawLine(Offset(0, y), Offset(size.width, y), scanPaint);
 
-    // Draw static scan lines
+    // Draw static scan lines. The Paint is hoisted out of the loop; it used to
+    // be allocated once per line, ~200 allocations per frame.
+    final Paint staticPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.02)
+      ..strokeWidth = 1;
+
     for (double i = 0; i < size.height; i += 4) {
-      canvas.drawLine(
-        Offset(0, i),
-        Offset(size.width, i),
-        Paint()
-          ..color = Colors.white.withOpacity(0.02)
-          ..strokeWidth = 1,
-      );
+      canvas.drawLine(Offset(0, i), Offset(size.width, i), staticPaint);
     }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+  bool shouldRepaint(covariant ScanLinePainter oldDelegate) =>
+      oldDelegate.progress != progress;
+}
+
+/// Precomputed geometry for one glitch bar in the start screen overlay.
+class _GlitchBar {
+  final double leftFactor;
+  final double topFactor;
+  final double width;
+  final double height;
+  final Color color;
+
+  const _GlitchBar({
+    required this.leftFactor,
+    required this.topFactor,
+    required this.width,
+    required this.height,
+    required this.color,
+  });
 }

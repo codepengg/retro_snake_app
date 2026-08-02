@@ -9,11 +9,24 @@ class SnakePainter extends CustomPainter {
   final Animation<double> glitchAnimation;
   final double cellSize;
 
+  // Snapshot of the mutable [gameState] taken at construction time.
+  // [GameState] is mutated in place, so the painter cannot detect changes by
+  // comparing references in [shouldRepaint] — it compares these instead.
+  final Position? _head;
+  final int _snakeLength;
+  final Position _foodPosition;
+  final GameStatus _status;
+
   SnakePainter({
     required this.gameState,
     required this.glitchAnimation,
     required this.cellSize,
-  });
+  }) : _head = gameState.snake.isEmpty ? null : gameState.snake.first,
+       _snakeLength = gameState.snake.length,
+       _foodPosition = gameState.food,
+       _status = gameState.status,
+       // Drives glitch-effect repaints without going through setState.
+       super(repaint: glitchAnimation);
 
   static const double inset = 4.0; // Margin from box border
 
@@ -27,7 +40,14 @@ class SnakePainter extends CustomPainter {
     final Size gameSize = Size(gameWidth, gameHeight);
 
     // Strict clipping to slightly inside game boundaries
-    canvas.clipRect(Rect.fromLTWH(inset, inset, gameWidth - 2 * inset, gameHeight - 2 * inset));
+    canvas.clipRect(
+      Rect.fromLTWH(
+        inset,
+        inset,
+        gameWidth - 2 * inset,
+        gameHeight - 2 * inset,
+      ),
+    );
 
     // Gambar background with fixed size
     _drawBackground(canvas, gameSize);
@@ -53,10 +73,7 @@ class SnakePainter extends CustomPainter {
       ..shader = RadialGradient(
         center: Alignment.center,
         radius: 1.0,
-        colors: [
-          AppColors.background,
-          const Color(0xFF050505),
-        ],
+        colors: [AppColors.background, const Color(0xFF050505)],
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
 
     canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), paint);
@@ -65,8 +82,10 @@ class SnakePainter extends CustomPainter {
   /// Gambar grid dengan garis tipis neon
   void _drawGrid(Canvas canvas, Size size) {
     final Paint gridPaint = Paint()
-      ..color = AppColors.surface.withOpacity(0.15) // Reduced opacity from 0.3 to 0.15
-      ..strokeWidth = 0.3 // Reduced from 0.5 to 0.3
+      ..color = AppColors.surface
+          .withValues(alpha: 0.15) // Reduced opacity from 0.3 to 0.15
+      ..strokeWidth =
+          0.3 // Reduced from 0.5 to 0.3
       ..style = PaintingStyle.stroke;
 
     // Gambar garis vertikal
@@ -92,7 +111,6 @@ class SnakePainter extends CustomPainter {
 
   /// Gambar makanan dengan efek berkilau
   void _drawFood(Canvas canvas, Size size) {
-
     final Position food = gameState.food;
     final double centerX = (food.x + 0.5) * cellSize + inset;
     final double centerY = (food.y + 0.5) * cellSize + inset;
@@ -102,7 +120,7 @@ class SnakePainter extends CustomPainter {
 
     // Stronger glow effect for better visibility
     final Paint glowPaint = Paint()
-      ..color = AppColors.secondary.withOpacity(0.7)
+      ..color = AppColors.secondary.withValues(alpha: 0.7)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12);
 
     canvas.drawCircle(Offset(centerX, centerY), radius * 1.8, glowPaint);
@@ -124,7 +142,7 @@ class SnakePainter extends CustomPainter {
 
     // Highlight kecil untuk efek 3D
     final Paint highlightPaint = Paint()
-      ..color = Colors.white.withOpacity(0.8)
+      ..color = Colors.white.withValues(alpha: 0.8)
       ..style = PaintingStyle.fill;
 
     canvas.drawCircle(
@@ -137,11 +155,11 @@ class SnakePainter extends CustomPainter {
   /// Gambar snake dengan efek neon dan gradient
   void _drawSnake(Canvas canvas, Size size) {
     final List<Position> snake = gameState.snake;
-    
+
     if (snake.isEmpty) {
       return; // Nothing to draw
     }
-    
+
     for (int i = 0; i < snake.length; i++) {
       final Position segment = snake[i];
       final bool isHead = i == 0;
@@ -169,7 +187,7 @@ class SnakePainter extends CustomPainter {
   void _drawSnakeHead(Canvas canvas, Rect rect) {
     // Glow effect untuk kepala
     final Paint glowPaint = Paint()
-      ..color = AppColors.primary.withOpacity(0.6)
+      ..color = AppColors.primary.withValues(alpha: 0.6)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
 
     canvas.drawRRect(
@@ -182,7 +200,7 @@ class SnakePainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [AppColors.primary, AppColors.primary.withOpacity(0.7)],
+        colors: [AppColors.primary, AppColors.primary.withValues(alpha: 0.7)],
       ).createShader(rect);
 
     canvas.drawRRect(
@@ -214,10 +232,10 @@ class SnakePainter extends CustomPainter {
   /// Gambar badan snake dengan gradient yang mengecil
   void _drawSnakeBody(Canvas canvas, Rect rect, int index, int totalLength) {
     final double opacity = 1.0 - (index / totalLength * 0.5);
-    
+
     // Glow effect yang mengecil
     final Paint glowPaint = Paint()
-      ..color = AppColors.tertiary.withOpacity(0.3 * opacity)
+      ..color = AppColors.tertiary.withValues(alpha: 0.3 * opacity)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
 
     canvas.drawRRect(
@@ -231,8 +249,8 @@ class SnakePainter extends CustomPainter {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [
-          AppColors.tertiary.withOpacity(opacity),
-          AppColors.tertiary.withOpacity(opacity * 0.6),
+          AppColors.tertiary.withValues(alpha: opacity),
+          AppColors.tertiary.withValues(alpha: opacity * 0.6),
         ],
       ).createShader(rect);
 
@@ -245,7 +263,7 @@ class SnakePainter extends CustomPainter {
   /// Efek glitch saat game over
   void _drawGlitchEffect(Canvas canvas, Size size) {
     final Paint glitchPaint = Paint()
-      ..color = AppColors.danger.withOpacity(0.3 * glitchAnimation.value)
+      ..color = AppColors.danger.withValues(alpha: 0.3 * glitchAnimation.value)
       ..blendMode = BlendMode.screen;
 
     // Random rectangles untuk efek glitch
@@ -256,28 +274,25 @@ class SnakePainter extends CustomPainter {
       final double width = random.nextDouble() * 100 + 20;
       final double height = random.nextDouble() * 5 + 2;
 
-      canvas.drawRect(
-        Rect.fromLTWH(x, y, width, height),
-        glitchPaint,
-      );
+      canvas.drawRect(Rect.fromLTWH(x, y, width, height), glitchPaint);
     }
 
     // Efek scan lines
     final Paint scanLinePaint = Paint()
-      ..color = AppColors.primary.withOpacity(0.1 * glitchAnimation.value)
+      ..color = AppColors.primary.withValues(alpha: 0.1 * glitchAnimation.value)
       ..strokeWidth = 1;
 
     for (double y = 0; y < size.height; y += 4) {
-      canvas.drawLine(
-        Offset(0, y),
-        Offset(size.width, y),
-        scanLinePaint,
-      );
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), scanLinePaint);
     }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) {
-    return true; // Selalu repaint untuk animasi
+  bool shouldRepaint(covariant SnakePainter oldDelegate) {
+    return oldDelegate._head != _head ||
+        oldDelegate._snakeLength != _snakeLength ||
+        oldDelegate._foodPosition != _foodPosition ||
+        oldDelegate._status != _status ||
+        oldDelegate.cellSize != cellSize;
   }
 }
